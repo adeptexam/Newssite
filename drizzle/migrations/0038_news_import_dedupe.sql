@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS posts_source_url_key ON public.posts (source_url);

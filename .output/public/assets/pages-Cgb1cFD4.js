@@ -1,0 +1,1 @@
+import{n as e}from"./staticPages-CWIX9UlN.js";var t=[`published`,`pending`,`scheduled`,`draft`,`trash`],n=t=>e.includes(t)?`/${t}`:`/page/${t}`,r=e=>e.toLowerCase().trim().replace(/[^a-z0-9\s-]/g,``).replace(/\s+/g,`-`).replace(/-+/g,`-`).replace(/^-|-$/g,``).slice(0,80);export{n,r,t};

@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-CXCudH8Z.js";var t=e(),n=({children:e})=>(0,t.jsxs)(`span`,{className:`inline-flex items-center gap-2 text-xs font-bold leading-6 text-nav-brand`,children:[(0,t.jsx)(`span`,{className:`h-1.5 w-1.5 shrink-0 bg-accent`,"aria-hidden":!0}),e]});export{n as t};

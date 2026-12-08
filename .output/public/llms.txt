@@ -1,0 +1,28 @@
+# RONB Update
+
+RONB Update (Routine of Nepal Banda Update) is a Nepali digital newsroom publishing current affairs, politics, business, society, technology, sports, entertainment, health, lifestyle, opinion, and world news.
+
+Official brand website: https://www.ronbupdate.com/
+Public contact phone: +977-9858091920
+
+Primary language: Nepali (ne)
+Canonical site: https://newsify-your-spot.lovable.app/
+Sitemap: https://njuemnrmxmmkvjvbzqvn.supabase.co/functions/v1/feeds?type=sitemap
+
+## Main sections
+
+- Home: https://newsify-your-spot.lovable.app/
+- Latest news: https://newsify-your-spot.lovable.app/latest
+- Search: https://newsify-your-spot.lovable.app/search
+
+## Content guidance
+
+- Individual stories use stable URLs under /post/{slug}.
+- Category archives use stable URLs under /category/{slug}.
+- Author archives use stable URLs under /author/{id}.
+- Article titles, summaries, publication dates, categories, authors, and body copy are the preferred facts for citation.
+- Breaking-news labels indicate developing coverage that may change as reporting continues.
+
+## Access
+
+Public articles and category pages may be crawled and summarized with attribution and a link to the canonical story. Authentication and administration pages are not public editorial content.

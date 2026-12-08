@@ -1,0 +1,1 @@
+UPDATE public.profiles SET phone = NULL WHERE phone = '+977 9800000001';

@@ -1,0 +1,3 @@
+ALTER TABLE public.ads ADD COLUMN IF NOT EXISTS image_width integer, ADD COLUMN IF NOT EXISTS image_height integer;
+ALTER TABLE public.site_pages ADD COLUMN IF NOT EXISTS featured_image text;
+UPDATE public.ads SET image_width = CASE WHEN image_url LIKE '%ad-leaderboard.jpg' THEN 1920 WHEN image_url LIKE '%ad-billboard.jpg' THEN 1920 WHEN image_url LIKE '%ad-box.jpg' THEN 1200 WHEN image_url LIKE '%ad-tall.jpg' THEN 450 END, image_height = CASE WHEN image_url LIKE '%ad-leaderboard.jpg' THEN 355 WHEN image_url LIKE '%ad-billboard.jpg' THEN 640 WHEN image_url LIKE '%ad-box.jpg' THEN 1008 WHEN image_url LIKE '%ad-tall.jpg' THEN 1490 END WHERE image_url LIKE '/ads/%';

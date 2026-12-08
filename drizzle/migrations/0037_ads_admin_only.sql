@@ -1,0 +1,18 @@
+DROP POLICY IF EXISTS "Staff insert ads" ON public.ads;
+DROP POLICY IF EXISTS "Staff update ads" ON public.ads;
+DROP POLICY IF EXISTS "Staff view all ads" ON public.ads;
+DROP POLICY IF EXISTS "Custom: create ads" ON public.ads;
+DROP POLICY IF EXISTS "Custom: edit ads" ON public.ads;
+DROP POLICY IF EXISTS "Custom: delete ads" ON public.ads;
+DROP POLICY IF EXISTS "Custom: view ads" ON public.ads;
+CREATE POLICY "Admins view all ads" ON public.ads FOR SELECT TO authenticated USING (public.has_role(auth.uid(),'admin') OR public.has_role(auth.uid(),'superadmin'));
+CREATE POLICY "Admins insert ads" ON public.ads FOR INSERT TO authenticated WITH CHECK (public.has_role(auth.uid(),'admin') OR public.has_role(auth.uid(),'superadmin'));
+CREATE POLICY "Admins update ads" ON public.ads FOR UPDATE TO authenticated USING (public.has_role(auth.uid(),'admin') OR public.has_role(auth.uid(),'superadmin')) WITH CHECK (public.has_role(auth.uid(),'admin') OR public.has_role(auth.uid(),'superadmin'));
+DROP POLICY IF EXISTS "Staff delete ad images" ON storage.objects;
+DROP POLICY IF EXISTS "Staff read ad images" ON storage.objects;
+DROP POLICY IF EXISTS "Staff update ad images" ON storage.objects;
+DROP POLICY IF EXISTS "Staff upload ad images" ON storage.objects;
+CREATE POLICY "Admins read ad images" ON storage.objects FOR SELECT TO authenticated USING (bucket_id='ad-images' AND (public.has_role(auth.uid(),'admin') OR public.has_role(auth.uid(),'superadmin')));
+CREATE POLICY "Admins upload ad images" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id='ad-images' AND (public.has_role(auth.uid(),'admin') OR public.has_role(auth.uid(),'superadmin')));
+CREATE POLICY "Admins update ad images" ON storage.objects FOR UPDATE TO authenticated USING (bucket_id='ad-images' AND (public.has_role(auth.uid(),'admin') OR public.has_role(auth.uid(),'superadmin')));
+CREATE POLICY "Admins delete ad images" ON storage.objects FOR DELETE TO authenticated USING (bucket_id='ad-images' AND (public.has_role(auth.uid(),'admin') OR public.has_role(auth.uid(),'superadmin')));

@@ -1,0 +1,335 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1789924747414,
+      "tag": "0000_reader_analytics_and_news_sources",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1789924954613,
+      "tag": "0001_schedule_news_feed_refresh",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1789925124418,
+      "tag": "0002_fix_read_section_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790219072272,
+      "tag": "0003_saved_searches",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790430926401,
+      "tag": "0004_author_history_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790483675539,
+      "tag": "0005_profiles_bio_keywords_follows",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793206543798,
+      "tag": "0006_protect_private_profile_emails",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793295147061,
+      "tag": "0007_article_audio_and_ad_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793324194207,
+      "tag": "0008_self_service_profile_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793375973701,
+      "tag": "0009_migration",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793377259214,
+      "tag": "0010_add_reporter_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793377280227,
+      "tag": "0011_reporter_permissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1793379035836,
+      "tag": "0012_custom_roles_permissions_ad_device",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1793379054856,
+      "tag": "0013_has_permission_includes_role_extras",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1793380761859,
+      "tag": "0014_granular_crud_permissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1793382595126,
+      "tag": "0015_harden_role_permissions_and_auth_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793383486179,
+      "tag": "0016_newsroom_cms_phase_upgrade",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793383511548,
+      "tag": "0017_schedule_publish_due_posts",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793413185297,
+      "tag": "0018_verification_atomic_limits_and_media_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793446815929,
+      "tag": "0019_post_video_url",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793521961132,
+      "tag": "0020_comment_trash_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1793521987263,
+      "tag": "0021_seed_test_comments",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1793522009245,
+      "tag": "0022_approve_some_test_comments",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1793522141240,
+      "tag": "0023_user_management_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1793522557075,
+      "tag": "0024_clear_test_phone",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1793524045056,
+      "tag": "0025_banner_dimensions_page_featured_images",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1793597272491,
+      "tag": "0026_bounded_reader_analytics",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1793629969872,
+      "tag": "0027_create_web_stories",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1793630235795,
+      "tag": "0028_web_stories_public_read_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1793632696814,
+      "tag": "0029_public_corrections_read_without_staff_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1793641959710,
+      "tag": "0030_pages_workflow",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1793642510195,
+      "tag": "0031_scheduled_post_extras_job",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1793642760379,
+      "tag": "0032_scheduled_extras_trigger",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1793674234456,
+      "tag": "0033_site_pages_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1793674260250,
+      "tag": "0034_site_pages_views_keep_updated_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1793815790809,
+      "tag": "0035_migration",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1793816452609,
+      "tag": "0036_hide_post_view_counts",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1793817218365,
+      "tag": "0037_ads_admin_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1793818444768,
+      "tag": "0038_news_import_dedupe",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1793818592604,
+      "tag": "0039_ad_reports_admin_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1793845179420,
+      "tag": "0040_ad_pricing_admin_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1794718409947,
+      "tag": "0041_appearance_templates_and_assignments",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795193015442,
+      "tag": "0042_migration",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795193093505,
+      "tag": "0043_active_homepage_sections_public",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795193112271,
+      "tag": "0044_split_public_staff_read_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795366281437,
+      "tag": "0045_add_writer_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1795368296020,
+      "tag": "0046_migration",
+      "breakpoints": true
+    }
+  ]
+}

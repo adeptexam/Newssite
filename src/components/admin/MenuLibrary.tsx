@@ -1,0 +1,11 @@
+import {useState} from "react";
+import {Button} from "@/components/ui/button";
+import {Plus} from "lucide-react";
+import {parseMenuCatalogue} from "@/lib/menuCatalogue";
+import {menuId,parseMenus} from "@/lib/menus";
+import MenusPanel from "./MenusPanel";
+const field="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground";
+export default function MenuLibrary({value,onChange}:{value:string;onChange:(value:string)=>void}){
+ const catalogue=parseMenuCatalogue(value);const [selected,setSelected]=useState("primary");const menu=catalogue.menus.find(m=>m.id===selected)??catalogue.menus[0];
+ return <div className="space-y-4"><div className="flex flex-wrap items-end gap-3"><label className="min-w-40 flex-1 text-sm">Menu<select aria-label="Select navigation menu" className={field} value={menu?.id??""} onChange={e=>setSelected(e.target.value)}>{catalogue.menus.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label><Button onClick={()=>{const id=menuId();onChange(JSON.stringify({...catalogue,menus:[...catalogue.menus,{id,name:"New menu",items:[]}]}));setSelected(id);}}><Plus/>Create menu</Button></div>{menu&&<><label className="block text-sm">Menu name<input aria-label="Menu name" className={field} value={menu.name} onChange={e=>onChange(JSON.stringify({...catalogue,menus:catalogue.menus.map(m=>m.id===menu.id?{...m,name:e.target.value}:m)}))}/></label><div className="grid gap-3 sm:grid-cols-2">{(["primary","footer"] as const).map(key=><label key={key} className="text-sm">Default {key==="primary"?"header":"footer"} menu<select className={field} value={catalogue[key]} onChange={e=>onChange(JSON.stringify({...catalogue,[key]:e.target.value}))}>{catalogue.menus.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>)}</div><MenusPanel key={menu.id} location="primary" value={JSON.stringify({primary:menu.items,footer:[]})} onChange={raw=>onChange(JSON.stringify({...catalogue,menus:catalogue.menus.map(m=>m.id===menu.id?{...m,items:parseMenus(raw).primary}:m)}))}/></>}</div>;
+}

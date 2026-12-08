@@ -1,0 +1,12 @@
+{"functions": [
+  {"name": "ai-article-assist", "classification": "internal-only", "signal": "called from AdminPostEditor.tsx and AiAssistPanel.tsx", "outcome": "migrated"},
+  {"name": "article-audio", "classification": "internal-only", "signal": "called from AdminPostEditor.tsx", "outcome": "migrated"},
+  {"name": "auth-gateway", "classification": "internal-only", "signal": "called from Auth.tsx", "outcome": "migrated"},
+  {"name": "create-user", "classification": "internal-only", "signal": "called from CreateUserDialog.tsx", "outcome": "migrated"},
+  {"name": "delete-account", "classification": "internal-only", "signal": "called from ProfilePage.tsx", "outcome": "migrated"},
+  {"name": "fetch-news", "classification": "internal-only", "signal": "called from useReadAnalytics.ts", "outcome": "migrated"},
+  {"name": "manage-user", "classification": "internal-only", "signal": "called from AdminUsers.tsx", "outcome": "migrated"},
+  {"name": "feeds", "classification": "custom response", "signal": "public RSS/sitemap URL referenced in robots.txt, sitemap.xml, llms.txt and the footer", "outcome": "left"},
+  {"name": "font-file", "classification": "custom response", "signal": "long-cached public font URLs stored in saved font records and fetched by readers' browsers", "outcome": "left"},
+  {"name": "seed-admin", "classification": "unknown", "signal": "no internal call sites; returns 404", "outcome": "left"}
+]}

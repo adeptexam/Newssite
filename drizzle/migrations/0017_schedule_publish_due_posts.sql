@@ -1,0 +1,2 @@
+-- lovable-cron-fallback-reviewed: scheduled stories must go live at their chosen time even when no reader visits; 5-minute cadence (288 runs/day) bounds delay
+SELECT cron.schedule('publish-due-posts', '*/5 * * * *', 'select public.publish_due_posts()');

@@ -1,0 +1,6 @@
+import {it,expect} from "vitest";
+import {parseMenuCatalogue,catalogueMenus} from "../src/lib/menuCatalogue";
+import {isSafeMenuUrl} from "../src/lib/menus";
+it("preserves legacy link IDs and children without duplicating menus",()=>{const raw=JSON.stringify({primary:[{id:"a",label:"A",url:"/",children:[{id:"b",label:"B",url:"/about"}]}],footer:[]});expect(catalogueMenus(JSON.stringify(parseMenuCatalogue(raw))).primary).toEqual(catalogueMenus(raw).primary);expect(parseMenuCatalogue(raw).menus).toHaveLength(2);});
+it("named templates reference shared menus instead of copies",()=>{const c=parseMenuCatalogue(null);c.menus.push({id:"shared",name:"Shared",items:[{id:"a",label:"First",url:"/",children:[]}]});expect(catalogueMenus(JSON.stringify(c),"shared").primary[0]?.label).toBe("First");c.menus[2]?.items.splice(0,1,{id:"a",label:"Changed",url:"/",children:[]});expect(catalogueMenus(JSON.stringify(c),"shared").primary[0]?.label).toBe("Changed");});
+it("rejects protocol relative, credential-bearing and script menu addresses",()=>{for(const v of ["//evil.test","javascript:alert(1)","https://user:pass@example.com","/\\evil.test"])expect(isSafeMenuUrl(v)).toBe(false);expect(isSafeMenuUrl("/about")).toBe(true);});

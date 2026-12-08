@@ -1,0 +1,1 @@
+async function e(e,t={}){try{let{status:n,body:r}=await e({data:t});if(n>=400){let e=typeof r.error==`string`?r.error:`Request failed (${n})`;return{data:r,error:Object.assign(Error(e),{context:new Response(JSON.stringify(r),{status:n})})}}return{data:r,error:null}}catch(e){return{data:null,error:e instanceof Error?e:Error(String(e))}}}export{e as t};

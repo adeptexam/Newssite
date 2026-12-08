@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-CXCudH8Z.js";import{t}from"./_slug-CM8XkFuj.js";import{t as n}from"./StaticPage-DDWmrmwZ.js";var r=e();function i(){let{slug:e}=t.useParams();return(0,r.jsx)(n,{slug:e,custom:!0})}export{i as component};
