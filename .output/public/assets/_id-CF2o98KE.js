@@ -1,1 +1,0 @@
-import{t as e}from"./AdminPostEditor-BK1cCwDa.js";var t=e;export{t as component};

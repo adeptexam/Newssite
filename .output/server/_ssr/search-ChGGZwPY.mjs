@@ -7,8 +7,8 @@ import { _ as usePublishedPosts, c as toNepaliDigits, m as useCategoryTree, s as
 import { n as toast } from "../_libs/sonner.mjs";
 import { a as matchPost, i as describeParams, o as provinceOf, r as SiteLayout, s as useSavedSearches, t as PROVINCES } from "./SiteLayout-BcYVXOrM.mjs";
 import { r as promptDialog } from "./ConfirmDialog-D3bylMCP.mjs";
-import { t as Sidebar } from "./Sidebar-BJc-5V92.mjs";
 import { t as EmptyNewsroom } from "./EmptyNewsroom-jyY8DzID.mjs";
+import { t as Sidebar } from "./Sidebar-BJc-5V92.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/search-ChGGZwPY.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();

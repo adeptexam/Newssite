@@ -1,5 +1,12 @@
 /** Small helpers that keep per-page head tags (canonical, JSON-LD) in sync. */
-export const SITE_URL = "https://newsify-your-spot.lovable.app";
+function siteOrigin() {
+  const configured = import.meta.env["VITE_SITE_URL"] || (typeof process !== "undefined" ? process.env["SITE_URL"] : undefined);
+  if (configured) return String(configured).replace(/\/$/, "");
+  if (typeof window !== "undefined") return window.location.origin;
+  return "http://127.0.0.1:8080";
+}
+
+export const SITE_URL = siteOrigin();
 
 export function setCanonical(path: string) {
   let el = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
@@ -8,14 +15,14 @@ export function setCanonical(path: string) {
     el.rel = "canonical";
     document.head.appendChild(el);
   }
-  el.href = SITE_URL + path;
+  el.href = siteOrigin() + path;
   let og = document.head.querySelector('meta[property="og:url"]');
   if (!og) {
     og = document.createElement("meta");
     og.setAttribute("property", "og:url");
     document.head.appendChild(og);
   }
-  og.setAttribute("content", SITE_URL + path);
+  og.setAttribute("content", siteOrigin() + path);
 }
 
 /** Replaces the page-level structured data block. Pass null to remove it. */
