@@ -1,0 +1,69 @@
+{% extends "layout.html" %}
+{% from "partials/ads.html" import ad_slot with context %}
+{% from "partials/cards.html" import category_story, news_card with context %}
+{% block title %}{{ category.name_np }} | {{ brand.name }}{% endblock %}
+{% block content %}
+<div class="cmd-head">
+  <div class="container mx-auto px-4 py-6 md:py-8">
+    <nav class="mb-2 text-xs text-muted-foreground">
+      <a href="{{ url_for('public.home') }}" class="hover:text-nav-brand">होमपेज</a>
+      <span class="mx-1.5">/</span>
+      {% if parent %}<a href="{{ url_for('public.category', slug=parent.slug) }}" class="hover:text-nav-brand">{{ parent.name_np }}</a><span class="mx-1.5">/</span>{% endif %}
+      <span>{{ category.name_np }}</span>
+    </nav>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3"><span class="h-10 w-1.5 bg-nav-accent"></span><h1 class="font-noto text-3xl font-extrabold text-nav-ink md:text-4xl">{{ category.name_np }}</h1></div>
+      {% if current_user %}
+      <form method="post" action="{{ url_for('public.follow_category', slug=category.slug) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button type="submit" class="{{ 'cmd-chip-active inline-flex items-center gap-1.5' if following else 'cmd-chip inline-flex items-center gap-1.5' }}">{{ icon('bell', 'w-4 h-4') }} {{ 'फलो गरिँदै' if following else 'फलो गर्नुहोस्' }}</button>
+      </form>
+      {% else %}
+      <a href="{{ url_for('auth.auth_page') }}" class="cmd-chip inline-flex items-center gap-1.5">{{ icon('bell', 'w-4 h-4') }} फलो गर्नुहोस्</a>
+      {% endif %}
+    </div>
+    <p class="mt-1.5 text-sm text-muted-foreground">{{ category.description or category.name }}</p>
+    {% if subcategories %}
+    <div class="mt-5 flex flex-wrap gap-2">
+      <a href="{{ url_for('public.category', slug=(parent or category).slug) }}" class="{{ 'cmd-chip-active' if category.id == (parent or category).id and not category.parent_id else 'cmd-chip' }}">सबै</a>
+      {% for sub in subcategories %}
+      <a href="{{ url_for('public.category', slug=sub.slug) }}" class="{{ 'cmd-chip-active' if sub.slug == category.slug else 'cmd-chip' }}">{{ sub.name_np }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+<div class="container mx-auto px-4 pt-5">{{ ad_slot('category_top') }}</div>
+<main class="container mx-auto px-4 py-7 md:py-9">
+  {% if not featured %}
+  <div class="border-y border-border bg-surface p-10 text-center"><h2 class="text-2xl font-extrabold">यस श्रेणीमा समाचार छैन</h2><p class="mt-2 text-muted-foreground">यस श्रेणीका नयाँ समाचार प्रकाशित भएपछि यहाँ देखिनेछन्।</p></div>
+  {% else %}
+  <section aria-label="प्रमुख समाचार" class="border-b border-nav-border pb-8">{{ category_story(featured, true) }}</section>
+  <div class="mt-8 grid gap-9 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]">
+    <section aria-label="श्रेणी समाचार" class="min-w-0">
+      <div class="mb-6 flex items-center justify-between border-b border-nav-border pb-3"><h2 class="flex items-center gap-2 text-xl font-bold text-nav-ink"><span class="h-5 w-1 bg-nav-accent"></span>थप समाचार</h2><span class="text-xs text-muted-foreground">{{ np(total) }} समाचार</span></div>
+      <div class="grid grid-cols-1 gap-x-6 gap-y-6 min-[480px]:grid-cols-2 sm:gap-y-8">{% for post in remaining %}{{ category_story(post) }}{% endfor %}</div>
+      {% if pages > 1 %}
+      <nav class="mt-8 flex items-center justify-center gap-2" aria-label="पृष्ठ">
+        {% if page > 1 %}<a class="rounded-md border border-border px-3 py-2 text-sm" href="?page={{ page - 1 }}">अघिल्लो</a>{% endif %}
+        <span class="text-sm text-muted-foreground">{{ np(page) }} / {{ np(pages) }}</span>
+        {% if page < pages %}<a class="rounded-md border border-border px-3 py-2 text-sm" href="?page={{ page + 1 }}">अर्को</a>{% endif %}
+      </nav>
+      {% endif %}
+    </section>
+    <aside class="space-y-7">
+      <div class="ok-surface overflow-hidden">
+        <div class="flex items-center gap-2 bg-primary px-4 py-3 text-primary-foreground">{{ icon('trending', 'w-4 h-4') }}<h3 class="text-[15px] font-bold uppercase tracking-wider">ट्रेन्डिङ</h3></div>
+        <ol class="divide-y divide-border">{% for post in popular %}<li class="px-4 py-3"><a href="{{ url_for('public.post', slug=post.slug) }}" class="line-clamp-2 text-sm font-semibold text-nav-ink hover:text-nav-brand">{{ post.title }}</a><p class="mt-1 text-xs text-muted-foreground">{{ np(post.total_views or 0) }}</p></li>{% endfor %}</ol>
+      </div>
+      {{ ad_slot('sidebar_top') }}
+      <div class="ok-surface overflow-hidden">
+        <div class="bg-primary px-4 py-3 text-primary-foreground"><h3 class="text-[15px] font-bold uppercase tracking-wider">ताजा</h3></div>
+        <ol class="divide-y divide-border">{% for post in recent %}<li class="px-4 py-3"><a class="line-clamp-2 text-sm font-semibold hover:text-nav-brand" href="{{ url_for('public.post', slug=post.slug) }}">{{ post.title }}</a></li>{% endfor %}</ol>
+      </div>
+    </aside>
+  </div>
+  {% endif %}
+</main>
+<div class="container mx-auto px-4 pb-8">{{ ad_slot('footer') }}</div>
+{% endblock %}

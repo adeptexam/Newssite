@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ne">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ brand.name if brand is defined else "RONB Update" }} — नेपाली समाचार र अपडेट{% endblock %}</title>
+  <meta name="csrf" content="{{ csrf }}">
+  <meta name="description" content="{% block description %}{{ brand.description if brand is defined else '' }}{% endblock %}">
+  <meta property="og:title" content="{{ self.title() }}">
+  <meta property="og:description" content="{{ self.description() }}">
+  <meta property="og:site_name" content="RONB Update">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="alternate" type="application/rss+xml" title="RONB Update RSS" href="/rss.xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='assets/site.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="bg-background text-foreground antialiased">
+  {% block body %}{% endblock %}
+  <div id="toasts" class="pointer-events-none fixed bottom-4 right-4 z-[70] flex w-[min(92vw,360px)] flex-col gap-2">
+    {% for cat, message in get_flashed_messages(with_categories=true) %}
+      <div role="status" class="pointer-events-auto rounded-md border border-border bg-card px-4 py-3 text-sm text-foreground shadow-hover">{{ message }}</div>
+    {% endfor %}
+  </div>
+  <script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{% extends "admin/base.html" %}
+{% block admin %}
+<form method="post" enctype="multipart/form-data" class="mb-4 flex flex-wrap gap-2"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="file" name="file" required><input name="alt" placeholder="Alt text" class="rounded border px-2 py-1 text-sm">{% if current_user.is_admin %}<label class="text-sm"><input type="checkbox" name="prefix" value="branding"> Branding file</label>{% endif %}<button class="rounded bg-primary px-3 py-1 text-sm text-primary-foreground">Upload</button></form>
+<div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">{% for m in rows %}<figure class="rounded-xl border bg-card p-2"><img src="{{ m.url }}" alt="{{ m.alt }}" class="aspect-video w-full object-cover"><figcaption class="mt-1 truncate text-xs">{{ m.filename }}</figcaption><input readonly value="{{ m.url }}" class="mt-1 w-full text-[11px]"><form method="post" action="{{ url_for('admin.delete_media', mid=m.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="text-xs text-destructive">Remove</button></form></figure>{% endfor %}</div>
+{% endblock %}

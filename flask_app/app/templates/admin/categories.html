@@ -1,0 +1,12 @@
+{% extends "admin/base.html" %}
+{% block admin %}
+<form method="post" class="mb-6 grid gap-2 rounded-xl border bg-card p-4 sm:grid-cols-2">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input name="name" placeholder="English name" class="rounded border px-2 py-2 text-sm">
+  <input name="name_np" placeholder="नेपाली नाम" required class="rounded border px-2 py-2 text-sm">
+  <input name="slug" placeholder="slug" class="rounded border px-2 py-2 text-sm">
+  <select name="parent_id" class="rounded border px-2 py-2 text-sm"><option value="">Top level</option>{% for c in rows if not c.parent_id %}<option value="{{ c.id }}">{{ c.name_np }}</option>{% endfor %}</select>
+  <button class="rounded bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">Add category</button>
+</form>
+<ul class="divide-y rounded-xl border bg-card">{% for c in rows %}<li class="flex items-center justify-between p-3"><span>{{ c.name_np }} <span class="text-xs text-muted-foreground">/{{ c.slug }}</span></span><form method="post" action="{{ url_for('admin.delete_category', cid=c.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="text-xs text-destructive">Delete</button></form></li>{% endfor %}</ul>
+{% endblock %}

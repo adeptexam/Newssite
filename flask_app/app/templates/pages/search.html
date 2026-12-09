@@ -1,0 +1,67 @@
+{% extends "layout.html" %}
+{% from "partials/ads.html" import ad_slot with context %}
+{% block title %}खोज | {{ brand.name }}{% endblock %}
+{% block content %}
+<main class="container mx-auto grid grid-cols-1 gap-8 px-4 py-8 lg:grid-cols-12">
+  <div class="lg:col-span-8">
+    <h1 class="text-3xl font-extrabold text-foreground md:text-4xl">समाचार खोज</h1>
+    <p class="mt-1 text-sm text-muted-foreground">{{ summary }} · {{ np(total) }} नतिजा</p>
+    <form method="get" class="mt-5 grid gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-2">
+      <label class="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">शब्द<input name="q" value="{{ q }}" class="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm"></label>
+      <label class="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">श्रेणी
+        <select name="cat" class="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm">
+          <option value="">सबै</option>
+          {% for cat in roots %}<option value="{{ cat.slug }}" {{ 'selected' if request.args.get('cat') == cat.slug }}>{{ cat.name_np }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">प्रदेश
+        <select name="prov" class="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm">
+          <option value="">सबै</option>
+          {% for p in provinces %}<option value="{{ p.id }}" {{ 'selected' if request.args.get('prov') == p.id }}>{{ p.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">स्रोत
+        <select name="src" class="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm">
+          <option value="">सबै</option>
+          {% for src in sources %}<option value="{{ src }}" {{ 'selected' if request.args.get('src') == src }}>{{ src }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="text-xs font-semibold uppercase text-muted-foreground">देखि<input type="date" name="from" value="{{ request.args.get('from','') }}" class="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm"></label>
+      <label class="text-xs font-semibold uppercase text-muted-foreground">सम्म<input type="date" name="to" value="{{ request.args.get('to','') }}" class="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm"></label>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="breaking" value="1" {{ 'checked' if request.args.get('breaking') == '1' }}> ब्रेकिङ मात्र</label>
+      <button class="rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground">खोज्नुहोस्</button>
+    </form>
+    <div class="mt-6">
+      {% for post in results %}
+      {% set image, photo = card_image(post) %}
+      <article class="group mb-3 grid grid-cols-[112px_minmax(0,1fr)] gap-3 rounded-lg border bg-card p-3 {{ 'border-destructive/50 border-l-4 border-l-destructive' if post.is_breaking else 'border-border' }} sm:grid-cols-[200px_1fr] sm:gap-4 sm:p-4">
+        <a href="{{ url_for('public.post', slug=post.slug) }}" class="relative block aspect-[4/3] overflow-hidden rounded-lg sm:aspect-[16/10]"><img src="{{ image }}" alt="" class="h-full w-full object-cover"></a>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5">{% if post.category %}<span class="rounded-sm bg-nav-brand px-2 py-0.5 text-xs font-bold text-primary-foreground">{{ post.category.name_np }}</span>{% endif %}</div>
+          <h3 class="ok-card-title mt-1.5 line-clamp-2 text-base sm:text-lg"><a href="{{ url_for('public.post', slug=post.slug) }}">{{ post.title }}</a></h3>
+          <p class="mt-2 line-clamp-3 text-sm text-muted-foreground">{{ post.excerpt }}</p>
+          <p class="mt-2 text-xs text-muted-foreground">{{ post_ago(post) }}</p>
+        </div>
+      </article>
+      {% else %}
+      <p class="ok-surface p-10 text-center text-muted-foreground">यो खोजसँग मिल्ने समाचार भेटिएन।</p>
+      {% endfor %}
+    </div>
+    {% if pages > 1 %}<nav class="mt-4 flex justify-center gap-2">{% if page > 1 %}<a class="rounded border px-3 py-1" href="?{{ request.query_string.decode() }}&page={{ page-1 }}">अघिल्लो</a>{% endif %}<span class="text-sm">{{ np(page) }}/{{ np(pages) }}</span>{% if page < pages %}<a class="rounded border px-3 py-1" href="?page={{ page+1 }}&q={{ q }}">अर्को</a>{% endif %}</nav>{% endif %}
+    <section id="saved" class="mt-10">
+      <h2 class="text-xl font-bold">सेभ गरिएका खोज</h2>
+      {% if current_user %}
+      <form method="post" action="{{ url_for('public.save_search') }}" class="mt-3 flex gap-2">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="q" value="{{ q }}">
+        <input type="hidden" name="params" value="{{ request.query_string.decode() }}">
+        <input name="label" placeholder="नाम" class="rounded-lg border border-border px-3 py-2 text-sm" value="{{ q }}">
+        <button class="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">सेभ गर्नुहोस्</button>
+      </form>
+      <ul class="mt-4 space-y-2">{% for s in saved %}<li class="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm"><a href="{{ url_for('public.search') }}?{{ s.params }}">{{ s.label or s.search_text }}</a><form method="post" action="{{ url_for('public.delete_saved', sid=s.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="text-destructive" aria-label="हटाउनुहोस्">{{ icon('trash', 'h-4 w-4') }}</button></form></li>{% endfor %}</ul>
+      {% else %}<p class="mt-2 text-sm text-muted-foreground"><a class="text-nav-brand" href="{{ url_for('auth.auth_page') }}">लगइन</a> गरेर खोज सेभ गर्नुहोस्।</p>{% endif %}
+    </section>
+  </div>
+  <aside class="lg:col-span-4">{{ ad_slot('sidebar_top') }}</aside>
+</main>
+{% endblock %}

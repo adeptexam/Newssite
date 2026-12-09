@@ -1,0 +1,33 @@
+{% macro ad_slot(slot, class='') %}
+  {% set ads = active_ads(slot) %}
+  {% set info = slot_info.get(slot, {}) %}
+  {% if ads %}
+  <div class="w-full space-y-3 {{ class }}">
+    {% for ad in ads %}
+    <aside aria-label="विज्ञापन" class="overflow-hidden rounded-md {{ 'mx-auto w-full max-w-[336px]' if info.get('ratio') == 'box' and slot != 'popup' else 'w-full' }}" data-ad-slot="{{ slot }}" data-ad-id="{{ ad.id }}">
+      {% set href = safe_href(ad.link_url) %}
+      {% if ad.html %}
+        <div class="w-full [&_img]:h-auto [&_img]:w-full">{{ sanitize(ad.html) }}</div>
+      {% elif ad.image_url %}
+        {% if href %}
+        <a href="{{ url_for('public.ad_click', ad_id=ad.id) }}" target="_blank" rel="noopener noreferrer sponsored" class="block">
+          <img src="{{ ad.image_url }}" alt="{{ ad.name }}" loading="lazy" {% if ad.image_width %}width="{{ ad.image_width }}" height="{{ ad.image_height }}"{% endif %} class="block h-auto w-full bg-transparent" style="aspect-ratio: {{ (ad.image_width ~ '/' ~ ad.image_height) if ad.image_width and ad.image_height else info.get('aspect', 'auto') }}">
+        </a>
+        {% else %}
+        <img src="{{ ad.image_url }}" alt="{{ ad.name }}" loading="lazy" class="block h-auto w-full bg-transparent">
+        {% endif %}
+      {% endif %}
+    </aside>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="w-full {{ class }}">
+    <aside aria-label="विज्ञापन" class="overflow-hidden rounded-md {{ 'mx-auto w-full max-w-[336px]' if info.get('ratio') == 'box' else 'w-full' }}">
+      <picture>
+        <source media="(max-width: 639px)" srcset="{{ demo_ad(slot, true) }}">
+        <img src="{{ demo_ad(slot) }}" alt="विज्ञापन" loading="lazy" class="block h-auto w-full bg-transparent">
+      </picture>
+    </aside>
+  </div>
+  {% endif %}
+{% endmacro %}

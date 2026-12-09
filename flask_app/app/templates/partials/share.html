@@ -1,0 +1,10 @@
+{% set u = request.url %}
+<div class="flex flex-wrap items-center gap-2 py-3">
+  <span class="text-xs font-semibold text-muted-foreground">सेयर</span>
+  <a class="inline-flex h-10 w-10 items-center justify-center rounded-full text-primary-foreground" style="background:hsl(var(--brand-facebook))" href="https://www.facebook.com/sharer/sharer.php?u={{ u|urlencode }}" target="_blank" rel="noopener noreferrer" aria-label="फेसबुकमा सेयर">f</a>
+  <a class="inline-flex h-10 w-10 items-center justify-center rounded-full text-primary-foreground" style="background:hsl(var(--brand-whatsapp))" href="https://wa.me/?text={{ (post.title ~ ' ' ~ u)|urlencode }}" target="_blank" rel="noopener noreferrer" aria-label="ह्वाट्सएपमा सेयर">W</a>
+  <a class="inline-flex h-10 w-10 items-center justify-center rounded-full text-primary-foreground" style="background:hsl(var(--brand-telegram))" href="https://t.me/share/url?url={{ u|urlencode }}&text={{ post.title|urlencode }}" target="_blank" rel="noopener noreferrer" aria-label="टेलिग्राममा सेयर">T</a>
+  <a class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-foreground text-background" href="https://twitter.com/intent/tweet?text={{ post.title|urlencode }}&url={{ u|urlencode }}" target="_blank" rel="noopener noreferrer" aria-label="X मा सेयर">X</a>
+  <button type="button" data-copy="{{ u }}" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card" aria-label="लिंक कपी">{{ icon('link', 'h-4 w-4') }}</button>
+  <form method="post" action="{{ url_for('public.like', slug=post.slug) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="inline-flex h-10 items-center gap-1 rounded-full border border-border bg-card px-3 text-sm font-semibold" aria-label="मन पर्‍यो">{{ icon('thumbs', 'h-4 w-4') }} {{ np(likes) }}</button></form>
+</div>

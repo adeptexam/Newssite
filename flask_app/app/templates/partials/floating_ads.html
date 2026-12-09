@@ -1,0 +1,21 @@
+{% set popup = active_ads('popup') %}
+{% set sticky = active_ads('sticky_bottom') %}
+{% if popup %}
+<div id="popup-ad" class="fixed inset-0 z-[60] hidden place-items-center bg-foreground/60 p-4" role="dialog" aria-modal="true" aria-label="विज्ञापन">
+  <div class="relative w-full max-w-[600px]">
+    <button type="button" id="popup-close" aria-label="विज्ञापन बन्द गर्नुहोस्" class="absolute -right-2 -top-2 z-10 grid h-10 w-10 place-items-center rounded-full bg-card text-foreground shadow-hover">{{ icon('x', 'h-5 w-5') }}</button>
+    <span id="popup-count" class="absolute left-2 top-2 z-10 rounded-full bg-foreground/70 px-2.5 py-1 text-xs font-semibold text-background">५ सेकेन्डमा बन्द हुन्छ</span>
+    {% from "partials/ads.html" import ad_slot with context %}
+    {{ ad_slot('popup') }}
+  </div>
+</div>
+{% endif %}
+{% if sticky %}
+<div id="sticky-ad" class="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-2 py-1.5 shadow-card backdrop-blur">
+  <div class="relative mx-auto max-w-[728px]">
+    <button type="button" id="sticky-close" aria-label="ब्यानर बन्द गर्नुहोस्" class="absolute -top-4 right-0 z-10 grid h-8 w-8 place-items-center rounded-full border border-border bg-card">{{ icon('x', 'h-4 w-4') }}</button>
+    {% from "partials/ads.html" import ad_slot with context %}
+    {{ ad_slot('sticky_bottom') }}
+  </div>
+</div>
+{% endif %}

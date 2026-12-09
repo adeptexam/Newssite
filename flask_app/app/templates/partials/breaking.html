@@ -1,0 +1,21 @@
+{% if breaking_posts %}
+<div class="border-b border-nav-border bg-nav-canvas text-nav-ink" role="region" aria-label="ब्रेकिङ न्युज">
+  <div class="container mx-auto flex min-h-9 items-stretch overflow-hidden px-3 sm:min-h-12 sm:px-4">
+    <span class="relative inline-flex shrink-0 items-center gap-1.5 pr-2.5 text-xs font-bold sm:gap-2 sm:pr-4">
+      <span class="grid h-5 w-5 place-items-center rounded-sm bg-nav-accent text-nav-paper sm:h-7 sm:w-7">{{ icon('radio', 'h-3 w-3 pulse-live sm:h-3.5 sm:w-3.5') }}</span>
+      Latest News
+      <span class="absolute inset-y-2 right-0 w-px bg-nav-border"></span>
+    </span>
+    <div class="relative flex min-w-0 flex-1 items-center overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_3%,black_97%,transparent)]">
+      <div class="flex w-max animate-breaking-ticker gap-6 whitespace-nowrap px-3.5 sm:gap-10 sm:px-5">
+        {% for post in breaking_posts %}
+        <a href="{{ url_for('public.post', slug=post.slug) }}" class="max-w-[68vw] truncate py-1.5 text-[13px] font-semibold text-nav-ink/80 hover:text-nav-brand hover:underline sm:max-w-none sm:text-sm">{{ post.title }}</a>
+        {% endfor %}
+        {% for post in breaking_posts %}
+        <a href="{{ url_for('public.post', slug=post.slug) }}" tabindex="-1" aria-hidden="true" class="max-w-[68vw] truncate py-1.5 text-[13px] font-semibold text-nav-ink/80 sm:max-w-none sm:text-sm">{{ post.title }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}

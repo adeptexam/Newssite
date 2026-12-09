@@ -1,0 +1,6 @@
+{% extends "admin/base.html" %}
+{% block admin %}
+<form method="post" class="mb-6 rounded-xl border bg-card p-4"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="name" placeholder="Custom role name" class="rounded border px-2 py-2 text-sm"><div class="mt-3 grid gap-2 sm:grid-cols-2">{% for m in modules %}<fieldset class="rounded border p-2"><legend class="px-1 text-xs font-bold">{{ m.label }}</legend>{% for a in m.actions %}<label class="mr-3 text-xs"><input type="checkbox" name="perms" value="{{ m.key }}.{{ a }}"> {{ a }}</label>{% endfor %}</fieldset>{% endfor %}</div><button class="mt-3 rounded bg-primary px-3 py-2 text-sm text-primary-foreground">Save custom role</button></form>
+<ul class="mb-6 text-sm">{% for r in custom %}<li>{{ r.name }} — {{ r.permissions|join(', ') }}</li>{% endfor %}</ul>
+<form method="post" class="rounded-xl border bg-card p-4"><input type="hidden" name="csrf" value="{{ csrf }}"><label class="text-sm">Extra rights for <select name="user_id">{% for u in users %}<option value="{{ u.id }}">{{ u.email }}</option>{% endfor %}</select></label><div class="mt-2 grid sm:grid-cols-2">{% for p in all_permissions %}<label class="text-xs"><input type="checkbox" name="extras" value="{{ p }}"> {{ p }}</label>{% endfor %}</div><button class="mt-3 rounded border px-3 py-1 text-sm">Save extras</button></form>
+{% endblock %}

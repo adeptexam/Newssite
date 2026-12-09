@@ -1,0 +1,4 @@
+{% extends "admin/base.html" %}
+{% block admin %}
+<ul class="divide-y rounded-xl border bg-card text-sm">{% for r in rows %}<li class="p-3"><span class="font-semibold">{{ r.action }}</span> · {{ r.target }} <span class="text-muted-foreground">{{ r.actor_email }} · {{ r.created_at }}</span>{% if r.detail %}<p class="text-xs text-muted-foreground">{{ r.detail }}</p>{% endif %}</li>{% else %}<li class="p-6 text-muted-foreground">No activity yet.</li>{% endfor %}</ul>
+{% endblock %}

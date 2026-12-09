@@ -1,0 +1,9 @@
+{% extends "admin/base.html" %}
+{% block admin %}
+<form method="post" action="{{ url_for('admin.delete_old_drafts') }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <p class="mb-3 text-sm text-muted-foreground">{{ total }} drafts older than 30 days.</p>
+  <button class="mb-3 rounded-lg bg-destructive px-3 py-2 text-sm font-semibold text-destructive-foreground">Delete selected</button>
+  <ul class="divide-y rounded-xl border bg-card">{% for p in rows %}<li class="flex items-center gap-3 p-3"><input type="checkbox" name="ids" value="{{ p.id }}"><a href="{{ url_for('admin.editor', post_id=p.id) }}">{{ p.title }}</a></li>{% else %}<li class="p-6 text-sm text-muted-foreground">No old drafts.</li>{% endfor %}</ul>
+</form>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "admin/base.html" %}
+{% block admin %}
+<form method="post" class="grid max-w-3xl gap-3">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% for key, label in [('brand_name','Name'),('brand_full_name','Full name'),('brand_phone','Phone'),('brand_email','Email'),('brand_website','Website'),('brand_address','Address'),('brand_logo','Logo URL'),('brand_footer_logo','Footer logo URL')] %}
+  <label class="text-xs font-bold">{{ label }}<input name="{{ key }}" value="{{ brand[key.replace('brand_', '')] if key.startswith('brand_') and key.replace('brand_','') in brand else '' }}" class="mt-1 w-full rounded border px-2 py-2 text-sm font-normal"></label>
+  {% endfor %}
+  <label class="text-xs font-bold">Description<textarea name="brand_description" class="mt-1 w-full rounded border px-2 py-2 text-sm font-normal">{{ brand.description }}</textarea></label>
+  <label class="text-xs font-bold">Header<select name="header_layout" class="mt-1 w-full rounded border px-2 py-2 text-sm font-normal">{% for l in header_layouts %}<option {{ 'selected' if header_layout == l }}>{{ l }}</option>{% endfor %}</select></label>
+  <label class="text-xs font-bold">Footer<select name="footer_layout" class="mt-1 w-full rounded border px-2 py-2 text-sm font-normal">{% for l in footer_layouts %}<option {{ 'selected' if footer_layout == l }}>{{ l }}</option>{% endfor %}</select></label>
+  {% for key, label in [('headerDate','Date'),('headerSearch','Search'),('headerAlerts','Alerts'),('headerAccount','Account'),('headerDashboard','Dashboard'),('footerCategories','Footer categories'),('footerLinks','Footer links'),('footerSocial','Social'),('footerContact','Contact')] %}
+  <label class="text-sm font-normal"><input type="checkbox" name="{{ key }}" value="1" {{ 'checked' if options[key] }}> {{ label }}</label>
+  {% endfor %}
+  <label class="text-xs font-bold">Copyright<input name="footerCopyright" value="{{ options.footerCopyright }}" class="mt-1 w-full rounded border px-2 py-2 text-sm font-normal"></label>
+  <label class="text-xs font-bold">Menus JSON<textarea name="site_menus" class="mt-1 min-h-40 w-full rounded border px-2 py-2 font-mono text-xs font-normal">{{ menus }}</textarea></label>
+  <button class="rounded bg-primary px-4 py-2 font-semibold text-primary-foreground">Save settings</button>
+</form>
+{% endblock %}

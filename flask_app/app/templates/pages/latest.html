@@ -1,0 +1,18 @@
+{% extends "layout.html" %}
+{% from "partials/ads.html" import ad_slot with context %}
+{% from "partials/cards.html" import news_card with context %}
+{% block title %}ताजा अपडेट | {{ brand.name }}{% endblock %}
+{% block content %}
+<div class="ok-ink-band"><div class="container mx-auto py-8 md:py-12"><h1 class="text-3xl font-extrabold md:text-4xl">ताजा अपडेट</h1><p class="mt-1.5 text-sm uppercase tracking-[0.2em] text-primary-foreground/60">Latest updates</p></div></div>
+<main class="container mx-auto grid grid-cols-1 gap-8 py-8 lg:grid-cols-12">
+  <div class="min-w-0 lg:col-span-8">
+    {% if not posts %}<p class="ok-surface p-10 text-center text-muted-foreground">अहिले कुनै समाचार छैन।</p>{% endif %}
+    {% for post in posts %}{{ news_card(post, 'wide') }}{% endfor %}
+  </div>
+  <div class="lg:col-span-4 space-y-6">
+    {{ ad_slot('sidebar_top') }}
+    <div class="ok-surface overflow-hidden"><div class="flex items-center gap-2 bg-primary px-4 py-3 text-primary-foreground">{{ icon('trending', 'w-4 h-4') }}<h3 class="font-bold">ट्रेन्डिङ</h3></div><ol class="divide-y">{% for post in trending %}<li class="px-4 py-3"><a class="text-sm font-semibold hover:text-nav-brand" href="{{ url_for('public.post', slug=post.slug) }}">{{ post.title }}</a></li>{% endfor %}</ol></div>
+    {{ ad_slot('sidebar_bottom') }}
+  </div>
+</main>
+{% endblock %}

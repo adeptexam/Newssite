@@ -1,0 +1,17 @@
+{% if hot_posts %}
+<div class="border-b border-nav-border bg-nav-canvas">
+  <div class="container mx-auto flex min-h-10 items-center px-4 sm:min-h-12">
+    <span class="mr-2 inline-flex shrink-0 items-center gap-1.5 border-r border-nav-border pr-3 text-xs font-bold text-nav-brand">
+      {{ icon('trending', 'h-4 w-4 text-nav-brand') }} Trending Now
+    </span>
+    <div class="flex min-w-0 flex-1 items-center gap-3 overflow-x-auto py-1 scrollbar-hide sm:py-2">
+      {% for post in hot_posts %}
+      <a href="{{ url_for('public.post', slug=post.slug) }}" title="{{ post.title }}" class="group inline-flex max-w-[260px] shrink-0 items-center gap-2 border-r border-nav-border pr-3 text-sm font-medium text-nav-ink/80 last:border-0 hover:text-nav-brand">
+        <span class="grid h-6 min-w-6 place-items-center rounded-sm bg-nav-muted px-1 text-xs font-bold text-nav-brand group-hover:bg-nav-brand group-hover:text-nav-paper">{{ np(loop.index) }}</span>
+        <span class="truncate">{{ post.title }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
