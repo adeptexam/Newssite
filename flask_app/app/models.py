@@ -80,6 +80,7 @@ class Post(db.Model):
     source_name = db.Column(db.String(200))
     source_url = db.Column(db.Text, index=True)
     seo_keywords = db.Column(JSON)
+    attachments = db.Column(JSON, default=list)
     audio_url = db.Column(db.Text)
     audio_status = db.Column(db.String(40))
     video_url = db.Column(db.Text)
@@ -284,8 +285,53 @@ class NewsSource(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(200), nullable=False)
     url = db.Column(db.Text, nullable=False)
+    site_url = db.Column(db.Text)
+    image_mode = db.Column(db.String(20), default="keep")  # keep | ai | default
     is_active = db.Column(db.Boolean, default=True)
     category_id = db.Column(db.String(36))
+    last_checked_at = db.Column(db.DateTime(timezone=True))
+    last_result = db.Column(db.Text)
+    imported_today = db.Column(db.Integer, default=0)
+    imported_total = db.Column(db.Integer, default=0)
+
+
+class ReaderReaction(db.Model):
+    __tablename__ = "reader_reactions"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.String(36), index=True, nullable=False)
+    post_id = db.Column(db.String(36), index=True, nullable=False)
+    feeling = db.Column(db.String(20), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
+    __table_args__ = (db.UniqueConstraint("user_id", "post_id", name="uq_reader_feeling"),)
+
+
+class CommentVote(db.Model):
+    __tablename__ = "comment_votes"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.String(36), index=True, nullable=False)
+    comment_id = db.Column(db.String(36), index=True, nullable=False)
+    vote = db.Column(db.Integer, nullable=False)  # 1 or -1
+    __table_args__ = (db.UniqueConstraint("user_id", "comment_id", name="uq_comment_vote"),)
+
+
+class StoryAudio(db.Model):
+    __tablename__ = "story_audio"
+    id = db.Column(db.Integer, primary_key=True)
+    post_id = db.Column(db.String(36), unique=True, index=True, nullable=False)
+    status = db.Column(db.String(20), default="queued")  # queued, ready, failed
+    url = db.Column(db.Text)
+    error = db.Column(db.Text)
+    updated_at = db.Column(db.DateTime(timezone=True), default=utcnow)
+
+
+class AiKey(db.Model):
+    __tablename__ = "ai_keys"
+    id = db.Column(db.Integer, primary_key=True)
+    provider = db.Column(db.String(40), nullable=False)
+    label = db.Column(db.String(80), default="")
+    secret = db.Column(db.Text, nullable=False)
+    last4 = db.Column(db.String(8), default="")
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
 
 
 class JobToken(db.Model):

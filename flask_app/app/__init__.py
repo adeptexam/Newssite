@@ -13,6 +13,33 @@ from .services.sanitize import sanitize_html
 from .services.text import author_role, display_author, reading_time_np, time_ago_np, to_nepali_digits
 
 
+def _ensure_columns():
+    """Add columns introduced after the first SQLite file was created."""
+    from sqlalchemy import inspect, text
+
+    wanted = {
+        "posts": {"attachments": "TEXT"},
+        "news_sources": {
+            "site_url": "TEXT",
+            "image_mode": "VARCHAR(20) DEFAULT 'keep'",
+            "last_checked_at": "DATETIME",
+            "last_result": "TEXT",
+            "imported_today": "INTEGER DEFAULT 0",
+            "imported_total": "INTEGER DEFAULT 0",
+        },
+    }
+    inspector = inspect(db.engine)
+    existing = set(inspector.get_table_names())
+    for table, columns in wanted.items():
+        if table not in existing:
+            continue
+        have = {col["name"] for col in inspector.get_columns(table)}
+        for name, ddl in columns.items():
+            if name not in have:
+                db.session.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+    db.session.commit()
+
+
 def create_app(config_object=None):
     app = Flask(
         __name__,
@@ -90,6 +117,7 @@ def create_app(config_object=None):
 
     with app.app_context():
         db.create_all()
+        _ensure_columns()
         if app.config.get("SEED_ON_START") and not app.config.get("TESTING"):
             from .seed import seed_snapshot
 

@@ -1,0 +1,18 @@
+{% extends "admin/base.html" %}
+{% block admin %}
+<div class="mb-4 flex flex-wrap gap-2">
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button name="action" value="queue" class="rounded bg-secondary px-3 py-2 text-sm font-semibold">Queue missing audio</button></form>
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button name="action" value="run" class="rounded bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">Synthesize next 5</button></form>
+</div>
+<p class="mb-4 text-sm text-muted-foreground">Audio is made on this server with a local voice. A saved provider key is stored and only its last four characters are shown; it is not sent anywhere from this page.</p>
+<form method="post" class="mb-6 flex flex-wrap gap-2 rounded-xl border bg-card p-4">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="key">
+  <select name="provider" class="rounded border px-2 py-2 text-sm"><option>elevenlabs</option><option>gemini</option><option>offline</option></select>
+  <input name="label" placeholder="Label" class="rounded border px-2 py-2 text-sm">
+  <input name="secret" type="password" placeholder="Key" class="rounded border px-2 py-2 text-sm" autocomplete="off">
+  <button class="rounded border px-3 py-2 text-sm">Save key</button>
+</form>
+<ul class="mb-4 text-sm">{% for k in keys %}<li>{{ k.provider }} · {{ k.label }} · ••••{{ k.last4 }}</li>{% endfor %}</ul>
+<table class="w-full rounded-xl border bg-card text-sm"><thead><tr class="border-b"><th class="p-3 text-left">Story</th><th>Status</th></tr></thead>
+<tbody>{% for j in jobs %}<tr class="border-b"><td class="p-3">{{ j.post_id }}</td><td>{{ j.status }}{% if j.url %} <a class="text-accent" href="{{ j.url }}">file</a>{% endif %}{% if j.error %}<span class="text-destructive"> {{ j.error }}</span>{% endif %}</td></tr>{% else %}<tr><td class="p-4 text-muted-foreground" colspan="2">Queue is empty.</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

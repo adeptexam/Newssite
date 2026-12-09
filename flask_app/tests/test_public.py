@@ -75,8 +75,14 @@ def test_comment_and_feeling(client):
     assert comment.status_code == 200
     # Readers wait for moderation, so the body is not public yet.
     assert "राम्रो रिपोर्ट".encode() not in comment.data
+    feel = client.post("/post/kathmandu-session/feel", data={"feeling": "happy"}, follow_redirects=False)
+    assert feel.status_code in {302, 303}
+    assert "/auth" in feel.headers["Location"]
+    client.post("/auth", data={"mode": "signin", "email": "reader@ronbupdate.local", "password": "Reader!2026"})
     feel = client.post("/post/kathmandu-session/feel", data={"feeling": "happy"}, follow_redirects=True)
     assert feel.status_code == 200
+    switched = client.post("/post/kathmandu-session/feel", data={"feeling": "sad"}, follow_redirects=True)
+    assert switched.status_code == 200
     again = client.post("/post/kathmandu-session/feel", data={"feeling": "sad"}, follow_redirects=True)
     assert again.status_code == 200
 
@@ -199,6 +205,33 @@ def test_scheduled_extras_fills_excerpt(client, app):
         post = Post.query.filter_by(slug="pokhara-tourism").first()
         assert post.excerpt
         assert post.audio_status == "unavailable"
+
+
+def test_redesign_routes_and_roles(client):
+    press = client.get("/press")
+    assert press.status_code == 200
+    assert "प्रेस किट".encode() in press.data
+    assert b"trending-marquee" in client.get("/").data or b"Trending Now" in client.get("/").data
+    client.post("/auth", data={"mode": "signin", "email": "newsroom@ronbupdate.local", "password": "Newsroom!2026"})
+    assert client.get("/admin/old-drafts", follow_redirects=False).headers["Location"].endswith("/admin/posts?status=draft")
+    sources = client.get("/admin/sources")
+    assert sources.status_code == 200
+    assert b"Keep the photo with credit" in sources.data
+    audio = client.post("/admin/audio", data={"action": "queue"}, follow_redirects=True)
+    assert audio.status_code == 200
+    run = client.post("/admin/audio", data={"action": "run"}, follow_redirects=True)
+    assert b"Synthesized" in run.data
+    client.post("/auth/logout")
+    for email, password, marker in [
+        ("admin@ronbupdate.local", "Admin!2026", b"Dashboard"),
+        ("editor@ronbupdate.local", "Editor!2026", b"Posts"),
+        ("writer@ronbupdate.local", "Writer!2026", b"Posts"),
+        ("desk@ronbupdate.local", "Desk!2026", b"Dashboard"),
+    ]:
+        client.post("/auth/logout")
+        page = client.post("/auth", data={"mode": "signin", "email": email, "password": password}, follow_redirects=True)
+        assert page.status_code == 200, email
+        assert marker in page.data, email
 
 
 def test_login_redirect_and_signup(client):

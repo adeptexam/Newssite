@@ -16,6 +16,16 @@ from ..services.text import slugify, strip_html
 api_bp = Blueprint("api", __name__)
 
 
+def probe_feed(url: str):
+    try:
+        with urllib.request.urlopen(url, timeout=15) as resp:
+            payload = resp.read()
+        root = ElementTree.fromstring(payload)
+        return len(root.findall(".//item")), None
+    except Exception as exc:  # noqa: BLE001
+        return 0, str(exc)[:200]
+
+
 def _token_ok(name: str) -> bool:
     supplied = request.headers.get("x-job-token") or ""
     row = db.session.get(JobToken, name)
@@ -63,6 +73,9 @@ def import_feeds():
             from ..models import User
 
             superadmin = User.query.filter_by(role="superadmin").order_by(User.created_at).first()
+            image_url = None
+            if getattr(source, "image_mode", "keep") in {"ai", "default"}:
+                image_url = "/static/l5e/featured.jpg"
             post = Post(
                 id=str(uuid.uuid4()),
                 title=title[:500],
@@ -75,6 +88,7 @@ def import_feeds():
                 category_id=source.category_id,
                 author_id=superadmin.id if superadmin else None,
                 author_name=superadmin.full_name if superadmin else source.name,
+                image_url=image_url,
                 is_sample=False,
                 created_at=datetime.now(timezone.utc),
                 updated_at=datetime.now(timezone.utc),
@@ -85,6 +99,8 @@ def import_feeds():
             db.session.add(post)
             added += 1
             inserted += 1
+            source.imported_total = (source.imported_total or 0) + 1
+            source.imported_today = (source.imported_today or 0) + 1
         report.append({"source": source.name, "inserted": added})
     db.session.commit()
     return {"inserted": inserted, "skipped": skipped, "sources": len(report), "report": report}
@@ -126,3 +142,28 @@ def scheduled_extras():
             updated += 1
     db.session.commit()
     return jsonify({"updated": updated})
+
+
+@api_bp.post("/api/public/story-audio")
+def story_audio():
+    if not _token_ok("scheduled_extras"):
+        return "Forbidden", 403
+    from ..services.speech import process_audio_queue
+
+    return jsonify({"synthesized": process_audio_queue(limit=5)})
+
+
+@api_bp.post("/api/public/story-audio-backfill")
+def story_audio_backfill():
+    if not _token_ok("scheduled_extras"):
+        return "Forbidden", 403
+    from ..models import StoryAudio
+
+    queued = 0
+    rows = Post.query.filter(Post.status == "published", (Post.audio_url.is_(None)) | (Post.audio_url == "")).limit(20).all()
+    for post in rows:
+        if not StoryAudio.query.filter_by(post_id=post.id).first():
+            db.session.add(StoryAudio(post_id=post.id, status="queued"))
+            queued += 1
+    db.session.commit()
+    return jsonify({"queued": queued})

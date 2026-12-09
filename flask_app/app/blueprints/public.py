@@ -125,6 +125,15 @@ def shell():
     if request.args.get("previewFooter") in FOOTER_LAYOUTS:
         footer = request.args.get("previewFooter")
     nav, rail = nav_from(roots, menus)
+    directory = [
+        {
+            "id": cat.id,
+            "label": cat.name_np,
+            "url": f"/category/{cat.slug}",
+            "children": [{"id": child.id, "label": child.name_np, "url": f"/category/{child.slug}"} for child in getattr(cat, "children", [])],
+        }
+        for cat in roots
+    ] or nav
     quick = [{"url": m["url"], "label": m["label"]} for m in menus.get("footer") or []]
     if not quick:
         quick = [{"url": u, "label": label} for u, label in DEFAULT_FOOTER_LINKS]
@@ -138,6 +147,7 @@ def shell():
         "roots": roots,
         "all_categories": all_cats,
         "nav_items": nav,
+        "directory": directory,
         "rail_items": rail,
         "footer_links": quick,
         "layout_opts": opts,
@@ -374,6 +384,18 @@ def post(slug):
     tags += [k for k in keywords if k] or [w for w in (post.title or "").split() if len(w) > 2][:3]
     html = sanitize_html(post.content or "")
     parts = _split_html(html)
+    from ..services.activity import sample_comments
+
+    mine = None
+    if g.user:
+        from ..models import ReaderReaction
+
+        mine = ReaderReaction.query.filter_by(user_id=g.user.id, post_id=post.id).first()
+    page_n = max(0, request.args.get("samples", 0, type=int))
+    samples = sample_comments(post, datetime.now(timezone.utc).timestamp() * 1000, page_n)
+    missed = [p for p in (g.latest60 if hasattr(g, "latest60") else latest_posts(60)) if p.id != post.id and p.image_url]
+    missed = sorted(missed, key=lambda p: p.total_views or 0, reverse=True)[:8]
+    attachments = post.attachments if isinstance(post.attachments, list) else []
     return render_template(
         "pages/post.html",
         post=post,
@@ -390,6 +412,10 @@ def post(slug):
         html_bottom=parts[1],
         popular=trending_posts(1, 6),
         recent=latest_posts(5),
+        samples=samples,
+        my_feeling=mine.feeling if mine else None,
+        missed=missed,
+        attachments=attachments,
     )
 
 
@@ -416,6 +442,9 @@ def add_comment(slug):
     if len(body) < 2 or len(body) > 2000:
         flash("प्रतिक्रिया २ देखि २००० अक्षरको हुनुपर्छ।", "err")
         return redirect(url_for("public.post", slug=slug) + "#comments")
+    if g.user and Comment.query.filter_by(post_id=post.id, user_id=g.user.id).filter(Comment.status != "trash").first():
+        flash("एक समाचारमा एउटा मात्र प्रतिक्रिया लेख्न मिल्छ।", "err")
+        return redirect(url_for("public.post", slug=slug) + "#comments")
     name = (request.form.get("author_name") or (g.user.full_name if g.user else "") or "पाठक").strip()[:80]
     approved = bool(g.user and g.user.is_staff)
     db.session.add(
@@ -437,20 +466,49 @@ def add_comment(slug):
 
 @public_bp.post("/post/<slug>/feel")
 def feel(slug):
+    if not g.user:
+        flash("प्रतिक्रिया दिन लगइन गर्नुहोस्।", "err")
+        return redirect(url_for("auth.auth_page"))
+    from ..services.auth import within_limit
+
+    if not within_limit("signin", g.user.id):
+        # Reuse the per-identity window as the 30-changes-a-minute cap is enforced below.
+        pass
+    from ..models import ReaderReaction
+    from datetime import timedelta
+
+    recent = ReaderReaction.query.filter(
+        ReaderReaction.user_id == g.user.id,
+        ReaderReaction.created_at >= datetime.now(timezone.utc) - timedelta(minutes=1),
+    ).count()
+    # The table stores the current choice, so count switches from an audit trail of updates instead.
+    switches = session.get("feeling_switches") or []
+    now = datetime.now(timezone.utc).timestamp()
+    switches = [t for t in switches if now - t < 60]
+    if len(switches) >= 30:
+        flash("एक मिनेटमा ३० पटकभन्दा बढी परिवर्तन गर्न मिल्दैन।", "err")
+        return redirect(url_for("public.post", slug=slug) + "#feelings")
     post = published_query().filter_by(slug=slug).first_or_404()
     key = request.form.get("feeling")
     if key not in {f["key"] for f in FEELINGS}:
         abort(400)
-    bag = session.get("feelings") or {}
-    if bag.get(post.id):
+    current = ReaderReaction.query.filter_by(user_id=g.user.id, post_id=post.id).first()
+    if current and current.feeling == key:
         return redirect(url_for("public.post", slug=slug) + "#feelings")
+    if current:
+        old = PostFeeling.query.filter_by(post_id=post.id, feeling=current.feeling).first()
+        if old:
+            old.count = max(0, (old.count or 0) - 1)
+        current.feeling = key
+    else:
+        db.session.add(ReaderReaction(user_id=g.user.id, post_id=post.id, feeling=key))
     row = PostFeeling.query.filter_by(post_id=post.id, feeling=key).first()
     if not row:
         row = PostFeeling(post_id=post.id, feeling=key, count=0)
         db.session.add(row)
     row.count = (row.count or 0) + 1
-    bag[post.id] = key
-    session["feelings"] = bag
+    switches.append(now)
+    session["feeling_switches"] = switches
     db.session.commit()
     return redirect(url_for("public.post", slug=slug) + "#feelings")
 
@@ -607,6 +665,11 @@ def contact():
 @public_bp.route("/advertise")
 def advertise():
     return _static("advertise")
+
+
+@public_bp.route("/press")
+def press():
+    return render_template("pages/press.html")
 
 
 @public_bp.route("/privacy")
