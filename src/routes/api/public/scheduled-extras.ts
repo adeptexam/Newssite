@@ -13,8 +13,6 @@ export const Route = createFileRoute("/api/public/scheduled-extras")({
         const { data: row } = await supabaseAdmin.from("job_tokens").select("token").eq("name", "scheduled_extras").maybeSingle();
         if (!row?.token || token.length !== row.token.length || token !== row.token) return new Response("Forbidden", { status: 403 });
 
-        const key = process.env["LOVABLE_API_KEY"];
-        if (!key) return Response.json({ error: "AI not configured" }, { status: 500 });
         const body = (await request.json().catch(() => ({}))) as { post_id?: unknown };
         const postId = typeof body.post_id === "string" && /^[0-9a-f-]{36}$/i.test(body.post_id) ? body.post_id : null;
         const since = new Date(Date.now() - 2 * 86400000).toISOString();
@@ -28,7 +26,7 @@ export const Route = createFileRoute("/api/public/scheduled-extras")({
         const { generateArticleExtras } = await import("@/lib/edge/article-audio.server");
         const done: string[] = [];
         for (const p of due ?? []) {
-          try { await generateArticleExtras(supabaseAdmin as never, key, p.id); done.push(p.id); }
+          try { await generateArticleExtras(supabaseAdmin as never, p.id); done.push(p.id); }
           catch (e) { console.error("scheduled extras failed", e instanceof Error ? e.message : e); await supabaseAdmin.from("posts").update({ audio_status: "failed" }).eq("id", p.id); }
         }
         return Response.json({ processed: done.length });

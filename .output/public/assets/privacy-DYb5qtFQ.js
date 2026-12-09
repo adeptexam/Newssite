@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-CXCudH8Z.js";import{t}from"./StaticPage-DjiU81B6.js";var n=e(),r=()=>(0,n.jsx)(t,{slug:`privacy`});export{r as component};

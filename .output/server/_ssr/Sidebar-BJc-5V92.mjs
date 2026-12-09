@@ -1,6 +1,6 @@
 import { z as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+[...].mjs";
-import { t as PromoSlot } from "./PromoSlot-DXcff20Q.mjs";
 import { n as RecentBox, t as PopularBox } from "./RecentBox-DJ6G6m97.mjs";
+import { t as PromoSlot } from "./PromoSlot-DXcff20Q.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/Sidebar-BJc-5V92.js
 var import_jsx_runtime = require_jsx_runtime();
 var Sidebar = (_props) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("aside", {
