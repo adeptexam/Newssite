@@ -1,7 +1,7 @@
 import { Link } from "@/lib/router-compat";
 import LeadByline from "./LeadByline";
 import StoryCategoryLabel from "./StoryCategoryLabel";
-import { FALLBACK_IMAGE, type Post } from "@/lib/news";
+import { storyImage, type Post } from "@/lib/news";
 
 /** Three independent full-width lead stories in latest-published order. */
 const MainNewsSection = ({ posts }: { posts: Post[] }) => {
@@ -20,7 +20,7 @@ const MainNewsSection = ({ posts }: { posts: Post[] }) => {
             <LeadByline post={post} />
           </header>
           <Link to={`/post/${post.slug}`} className="mt-5 block overflow-hidden rounded-md sm:mt-6">
-            <img src={post.image_url || FALLBACK_IMAGE} alt={post.title} loading={i === 0 ? "eager" : "lazy"} className="aspect-[16/9] w-full object-cover sm:aspect-[21/9]" />
+            <img src={storyImage(post)} alt={post.title} loading={i === 0 ? "eager" : "lazy"} className="aspect-[16/9] w-full object-cover sm:aspect-[21/9]" />
           </Link>
         </article>
       ))}

@@ -5,7 +5,7 @@ import { Play, Clock, ChevronRight, VideoOff } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import StoryVideo from "@/components/StoryVideo";
-import { FALLBACK_IMAGE, timeAgoNp as timeAgo } from "@/lib/news";
+import { storyImage, timeAgoNp as timeAgo } from "@/lib/news";
 
 type VideoPost = {
   id: string; title: string; slug: string; image_url: string | null; video_url: string | null;
@@ -56,7 +56,7 @@ const VideoNewsSection = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className={side.length ? "lg:col-span-7" : "lg:col-span-12"}>
               <button type="button" onClick={() => setActive(featured)} aria-label={`भिडियो हेर्नुहोस्: ${featured.title}`} className="video-card block w-full text-left relative overflow-hidden rounded-xl group">
-                <img loading="lazy" decoding="async" src={featured.image_url || FALLBACK_IMAGE} alt={featured.title} className="w-full h-full object-cover aspect-video group-hover:scale-105 transition-transform duration-500" />
+                <img loading="lazy" decoding="async" src={storyImage(featured)} alt={featured.title} className="w-full h-full object-cover aspect-video group-hover:scale-105 transition-transform duration-500" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent z-10" />
                 <div className="video-play-btn"><span><Play className="w-7 h-7 text-white fill-white ml-1" /></span></div>
                 {featured.categories?.name_np && <span className="absolute top-3 left-3 bg-accent text-accent-foreground text-xs font-bold px-2.5 py-1 rounded-sm z-20">{featured.categories.name_np}</span>}
@@ -71,7 +71,7 @@ const VideoNewsSection = () => {
                 {side.map((v) => (
                   <button type="button" key={v.id} onClick={() => setActive(v)} aria-label={`भिडियो हेर्नुहोस्: ${v.title}`} className="flex w-full gap-4 text-left group">
                     <div className="relative w-40 h-24 flex-shrink-0 rounded-lg overflow-hidden">
-                      <img loading="lazy" decoding="async" src={v.image_url || FALLBACK_IMAGE} alt={v.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      <img loading="lazy" decoding="async" src={storyImage(v)} alt={v.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                       <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
                         <span className="w-10 h-10 rounded-full bg-accent/90 flex items-center justify-center"><Play className="w-4 h-4 text-white fill-white ml-0.5" /></span>
                       </div>

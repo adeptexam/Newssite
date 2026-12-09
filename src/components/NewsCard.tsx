@@ -1,6 +1,6 @@
 import { Clock } from "lucide-react";
 import { Link } from "@/lib/router-compat";
-import { FALLBACK_IMAGE, timeAgoNp, type Post } from "@/lib/news";
+import { storyImage, timeAgoNp, type Post } from "@/lib/news";
 
 type Variant = "hero" | "horizontal" | "vertical" | "small" | "wide";
 
@@ -26,7 +26,7 @@ const Meta = ({ time }: { time: string }) => (
 
 const NewsCard = ({ post, variant = "vertical", showCategory = true, showExcerpt = false }: NewsCardProps) => {
   const href = `/post/${post.slug}`;
-  const image = post.image_url || FALLBACK_IMAGE;
+  const image = storyImage(post);
   const category = post.categories?.name_np;
   const time = timeAgoNp(post.published_at ?? post.created_at);
 

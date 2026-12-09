@@ -6,7 +6,7 @@ import { Link } from "@/lib/router-compat";
 import { toast } from "sonner";
 import { useSavedSearches } from "@/hooks/useSavedSearches";
 import { matchPost, provinceOf, describeParams } from "@/lib/searchFilter";
-import { FALLBACK_IMAGE, timeAgoNp } from "@/lib/news";
+import { storyImage, timeAgoNp } from "@/lib/news";
 import SiteLayout from "@/components/SiteLayout";
 import Sidebar from "@/components/Sidebar";
 import { PROVINCES } from "@/components/ProvinceNews";
@@ -56,7 +56,7 @@ const ResultCard = ({ post, q }: { post: Post; q: string }) => {
       }`}
     >
       <Link to={href} className="relative block overflow-hidden rounded-lg aspect-[4/3] sm:aspect-[16/10]">
-        <img src={post.image_url || FALLBACK_IMAGE} alt={post.title} loading="lazy"
+        <img src={storyImage(post)} alt={post.title} loading="lazy"
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
         {post.is_breaking && (
           <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-sm bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-destructive-foreground animate-pulse">
