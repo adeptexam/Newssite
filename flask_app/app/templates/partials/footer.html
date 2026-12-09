@@ -1,0 +1,62 @@
+{% set linkc = 'text-primary-foreground/70 hover:text-primary-foreground transition-colors' %}
+<footer id="site-footer" data-layout="{{ footer_layout }}" class="ok-ink-band mt-14 border-t-4 border-primary-light">
+  {% if footer_layout == 'centered' %}
+  <div class="container mx-auto flex flex-col items-center gap-6 px-4 py-12 text-center">
+    <a href="{{ url_for('public.home') }}"><img src="{{ brand.footer_logo }}" alt="{{ brand.name }}" class="h-9 w-auto max-w-[160px] object-contain"></a>
+    {% if layout_opts.footerSocial %}<div class="flex flex-wrap justify-center gap-2">{% for s in brand.socials %}<a href="{{ s.url }}" aria-label="{{ s.name }}" class="grid h-9 w-9 place-items-center rounded-full border border-primary-foreground/15 text-primary-foreground/70" target="_blank" rel="noopener noreferrer">{{ icon('globe', 'w-4 h-4') }}</a>{% endfor %}</div>{% endif %}
+    {% if layout_opts.footerLinks %}<nav class="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">{% for l in footer_links %}<a href="{{ l.url }}" class="{{ linkc }}">{{ l.label }}</a>{% endfor %}</nav>{% endif %}
+  </div>
+  {% elif footer_layout == 'compact' %}
+  <div class="container mx-auto flex flex-col items-center gap-4 px-4 py-6 lg:flex-row lg:justify-between">
+    <a href="{{ url_for('public.home') }}"><img src="{{ brand.footer_logo }}" alt="{{ brand.name }}" class="h-9 w-auto max-w-[160px] object-contain"></a>
+    {% if layout_opts.footerLinks %}<nav class="flex flex-wrap justify-center gap-x-4 text-sm">{% for l in footer_links %}<a class="{{ linkc }}" href="{{ l.url }}">{{ l.label }}</a>{% endfor %}</nav>{% endif %}
+  </div>
+  {% else %}
+  <div class="container mx-auto grid grid-cols-2 gap-x-6 gap-y-9 px-4 py-10 lg:grid-cols-[1.35fr_0.8fr_0.8fr_1.15fr] lg:gap-12 lg:py-14">
+    <div class="col-span-2 sm:col-span-1">
+      <a href="{{ url_for('public.home') }}" aria-label="{{ brand.name }} — होमपेज"><img src="{{ brand.footer_logo }}" alt="{{ brand.name }}" class="h-9 w-auto max-w-[160px] object-contain"></a>
+      {% if layout_opts.footerSocial %}
+      <div class="mt-4 flex items-center gap-2">
+        {% for s in brand.socials %}
+        <a href="{{ s.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ s.name }}" class="grid h-9 w-9 place-items-center rounded-full border border-primary-foreground/15 text-primary-foreground/70 hover:border-primary-foreground/35 hover:text-primary-foreground">{{ icon('globe', 'w-4 h-4') }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% if layout_opts.footerCategories %}
+    <div>
+      <h3 class="mb-4 border-b border-primary-foreground/15 pb-2 text-sm font-bold text-primary-foreground">श्रेणीहरू</h3>
+      <ul class="space-y-2.5 text-sm">{% for cat in roots[:8] %}<li><a href="{{ url_for('public.category', slug=cat.slug) }}" class="{{ linkc }}">{{ cat.name_np }}</a></li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    {% if layout_opts.footerLinks %}
+    <div>
+      <h3 class="mb-4 border-b border-primary-foreground/15 pb-2 text-sm font-bold text-primary-foreground">लिंकहरू</h3>
+      <ul class="space-y-2.5 text-sm">{% for l in footer_links %}<li><a href="{{ l.url }}" class="{{ linkc }}">{{ l.label }}</a></li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    <div class="col-span-2 sm:col-span-1">
+      {% if layout_opts.footerContact %}
+      <h3 class="mb-4 border-b border-primary-foreground/15 pb-2 text-sm font-bold text-primary-foreground">सम्पर्क</h3>
+      <ul class="space-y-3 text-sm text-primary-foreground/70">
+        <li class="flex items-start gap-2.5">{{ icon('globe', 'w-4 h-4 mt-0.5 text-primary-light shrink-0') }} <a href="{{ brand.website }}" class="{{ linkc }}">{{ brand.website.replace('https://','').replace('http://','').rstrip('/') }}</a></li>
+        <li class="flex items-start gap-2.5">{{ icon('phone', 'w-4 h-4 mt-0.5 text-primary-light shrink-0') }} <a href="{{ brand.phone_href }}" class="{{ linkc }}">{{ brand.phone }}</a></li>
+        {% if brand.email %}<li class="flex items-start gap-2.5">{{ icon('mail', 'w-4 h-4 mt-0.5 text-primary-light shrink-0') }} <a href="mailto:{{ brand.email }}" class="{{ linkc }}">{{ brand.email }}</a></li>{% endif %}
+        {% if brand.address %}<li class="flex items-start gap-2.5">{{ icon('map-pin', 'w-4 h-4 mt-0.5 text-primary-light shrink-0') }} <span>{{ brand.address }}</span></li>{% endif %}
+      </ul>
+      {% endif %}
+      <a href="{{ url_for('public.search') }}#saved" class="mt-5 inline-block text-sm font-semibold text-primary-foreground hover:underline">समाचार सूचना</a>
+    </div>
+  </div>
+  {% endif %}
+  <div class="border-t border-primary-foreground/10">
+    <div class="container mx-auto flex flex-col items-center justify-between gap-2 px-4 py-5 text-center text-xs text-primary-foreground/50 sm:flex-row sm:text-left">
+      <span>{% if layout_opts.footerCopyright %}{{ layout_opts.footerCopyright }}{% else %}© {{ year }} {{ brand.name }}। सर्वाधिकार सुरक्षित।{% endif %}</span>
+      <span class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+        <a href="{{ url_for('public.privacy') }}" class="hover:text-primary-foreground">गोपनीयता नीति</a>
+        <a href="{{ url_for('public.terms') }}" class="hover:text-primary-foreground">नियम तथा सर्त</a>
+        <span>{{ brand.full_name }}</span>
+      </span>
+    </div>
+  </div>
+</footer>

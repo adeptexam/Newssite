@@ -1,0 +1,14 @@
+{% extends "admin/base.html" %}
+{% block admin %}
+<form class="mb-4 flex flex-wrap gap-2" method="get">
+  <input name="q" value="{{ q }}" placeholder="Search title" class="rounded-lg border border-border bg-card px-3 py-2 text-sm">
+  <select name="status" class="rounded-lg border border-border bg-card px-3 py-2 text-sm"><option value="">All</option>{% for s in ['draft','review','scheduled','published'] %}<option value="{{ s }}" {{ 'selected' if status == s }}>{{ s }}</option>{% endfor %}</select>
+  <button class="rounded-lg bg-secondary px-3 py-2 text-sm font-semibold">Filter</button>
+</form>
+<p class="mb-3 text-sm text-muted-foreground">{{ total }} stories</p>
+<div class="overflow-x-auto rounded-xl border border-border bg-card">
+  <table class="w-full text-left text-sm"><thead class="border-b bg-secondary/60"><tr><th class="p-3">Title</th><th>Status</th><th>Updated</th></tr></thead>
+  <tbody>{% for p in rows %}<tr class="border-b"><td class="p-3"><a class="font-semibold hover:text-accent" href="{{ url_for('admin.editor', post_id=p.id) }}">{{ p.title }}</a></td><td class="uppercase">{{ p.status }}</td><td class="text-muted-foreground">{{ p.updated_at }}</td></tr>{% endfor %}</tbody></table>
+</div>
+{% if pages > 1 %}<nav class="mt-4 flex gap-2">{% if page > 1 %}<a href="?page={{ page-1 }}&status={{ status }}&q={{ q }}">Prev</a>{% endif %}<span>{{ page }}/{{ pages }}</span>{% if page < pages %}<a href="?page={{ page+1 }}&status={{ status }}&q={{ q }}">Next</a>{% endif %}</nav>{% endif %}
+{% endblock %}

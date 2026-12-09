@@ -1,0 +1,99 @@
+{% extends "layout.html" %}
+{% from "partials/ads.html" import ad_slot with context %}
+{% from "partials/cards.html" import category_label, news_card with context %}
+{% block title %}{{ post.title }} | {{ brand.name }}{% endblock %}
+{% block description %}{{ (post.excerpt or '')[:155] }}{% endblock %}
+{% block content %}
+<div class="container mx-auto px-4 pt-4">{{ ad_slot('header') }}</div>
+<main class="container mx-auto px-4 pb-10 pt-6 md:py-8">
+  <article class="min-w-0 xl:grid xl:grid-cols-[64px_minmax(0,1fr)] xl:gap-x-6">
+    <div class="hidden xl:row-span-2 xl:block"><div class="sticky top-24">{% include "partials/share.html" %}</div></div>
+    <header class="min-w-0 border-b border-nav-border pb-5 sm:pb-6">
+      {% if post.category %}<a href="{{ url_for('public.category', slug=post.category.slug) }}">{{ category_label(post.category.name_np) }}</a>{% endif %}
+      <h1 class="mt-3 font-noto text-[1.75rem] font-bold !leading-[1.42] text-nav-ink sm:mt-4 sm:text-4xl lg:text-[2.75rem]"><span id="article-title">{{ post.title }}</span></h1>
+      {% if post.excerpt %}<p class="mt-4 text-base leading-relaxed text-muted-foreground md:text-lg">{{ post.excerpt }}</p>{% endif %}
+      <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-muted-foreground">
+        <span class="flex items-center gap-2">
+          <span class="grid h-9 w-9 place-items-center overflow-hidden rounded-full ok-ink-band text-sm font-extrabold">{% if author_user and author_user.avatar_url %}<img src="{{ author_user.avatar_url }}" alt="" class="h-full w-full object-cover">{% else %}{{ (display_author(post))[0] }}{% endif %}</span>
+          <span><span class="block text-sm font-bold text-foreground">{{ author_user.full_name if author_user and author_user.full_name else display_author(post) }}</span><span class="block text-xs">{{ author_role(post) }}</span></span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">{{ icon('clock', 'w-3.5 h-3.5') }} {{ post_ago(post) }}</span>
+        <span>{{ reading_time_np(post.content) }}</span>
+        <span class="inline-flex items-center gap-1.5">{{ icon('eye', 'w-3.5 h-3.5') }} {{ np(post.total_views or 0) }} पटक पढिएको</span>
+      </div>
+      {% if corrections %}
+      <div class="mt-4 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm"><strong>सच्याइएको:</strong> {% for c in corrections %}<p>{{ c.note }}</p>{% endfor %}</div>
+      {% endif %}
+      <div class="mt-4 xl:hidden">{% include "partials/share.html" %}</div>
+    </header>
+    <div class="grid min-w-0 grid-cols-1 gap-8 pt-6 lg:grid-cols-12 lg:pt-8">
+      <div class="min-w-0 lg:col-span-8">
+        {{ ad_slot('post_top', 'mt-5') }}
+        {% if post.video_url %}
+        <figure class="mt-6 overflow-hidden rounded-md"><div class="aspect-video"><iframe src="{{ post.video_url if 'youtube.com/embed' in (post.video_url or '') else '' }}" title="{{ post.title }}" class="h-full w-full" allowfullscreen></iframe></div></figure>
+        {% else %}
+        {% set image, photo = card_image(post) %}
+        <figure class="mt-6"><img src="{{ image }}" alt="{{ post.title }}" class="aspect-[16/9] w-full rounded-md object-cover"><figcaption class="mt-2 text-center text-xs text-muted-foreground">{% if post.category %}{{ post.category.name_np }} · {% endif %}{% if post.image_url and post.source_name %}स्रोत : {{ post.source_name }}{% elif not post.image_url %}{{ brand.name }} · प्रतीकात्मक चित्र{% endif %}</figcaption></figure>
+        {% endif %}
+        <div class="mt-6 flex flex-wrap items-center gap-2" data-font-controls>
+          <span class="text-sm font-semibold text-muted-foreground">अक्षर</span>
+          <button type="button" data-font="-1" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border" aria-label="अक्षर सानो">A−</button>
+          <button type="button" data-font="1" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border" aria-label="अक्षर ठूलो">A+</button>
+          {% if post.audio_url %}<audio controls src="{{ post.audio_url }}" class="h-10"></audio>{% elif post.audio_status == 'unavailable' %}<span class="text-xs text-muted-foreground">अडियो उपलब्ध छैन</span>{% endif %}
+        </div>
+        <div id="article-body" class="mt-6" style="--article-fs: 20px">
+          <div class="ok-prose mt-7">{{ html_top|safe }}</div>
+          {% if html_bottom %}{{ ad_slot('post_mid', 'my-7') }}<div class="ok-prose">{{ html_bottom|safe }}</div>{% endif %}
+        </div>
+        <section id="feelings" class="mt-10 rounded-lg border border-border bg-surface p-4 sm:p-7">
+          <h2 class="text-center text-base font-extrabold text-foreground sm:text-lg">यो खबर पढेर तपाईंलाई कस्तो महसुस भयो ?</h2>
+          {% set total_f = feelings.values()|sum %}
+          <div class="mt-6 grid grid-cols-5 gap-1 sm:gap-4">
+            {% for f in feelings_meta if false %}{% endfor %}
+            {% for f in feelings if false %}{% endfor %}
+            {% for f in [('happy','खुसी','😀'),('sad','दुःखी','😢'),('surprised','अचम्मित','😮'),('excited','उत्साहित','😆'),('angry','आक्रोशित','😡')] %}
+            {% set count = feelings.get(f[0], 0) %}
+            <form method="post" action="{{ url_for('public.feel', slug=post.slug) }}">
+              <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="feeling" value="{{ f[0] }}">
+              <button class="flex w-full flex-col items-center gap-1 rounded-lg px-1 py-2 {{ 'ring-2 ring-accent' if session.get('feelings', {}).get(post.id) == f[0] else '' }}" {{ 'disabled' if session.get('feelings', {}).get(post.id) }}>
+                <span class="text-2xl" aria-hidden="true">{{ f[2] }}</span>
+                <span class="text-[11px] font-semibold sm:text-xs">{{ f[1] }}</span>
+                <span class="text-[11px] text-muted-foreground">{{ np(count) }}</span>
+              </button>
+            </form>
+            {% endfor %}
+          </div>
+        </section>
+        {{ ad_slot('post_bottom', 'mt-8') }}
+        {% if tags %}
+        <div class="mt-8 flex flex-wrap items-center gap-2"><span class="inline-flex items-center gap-1.5 text-sm font-bold">{{ icon('tag', 'w-4 h-4 text-accent') }} ट्यागहरू :</span>{% for t in tags %}<a href="{{ url_for('public.search', q=t) }}" class="rounded-full bg-secondary px-3 py-1 text-xs font-semibold hover:bg-accent hover:text-accent-foreground">#{{ t }}</a>{% endfor %}</div>
+        {% endif %}
+        <nav class="mt-8 grid gap-3 sm:grid-cols-2">
+          {% if prev %}<a class="rounded-md border border-border p-4 text-sm" href="{{ url_for('public.post', slug=prev.slug) }}">{{ icon('arrow-left', 'inline h-4 w-4') }} {{ prev.title }}</a>{% endif %}
+          {% if next_post %}<a class="rounded-md border border-border p-4 text-right text-sm" href="{{ url_for('public.post', slug=next_post.slug) }}">{{ next_post.title }} {{ icon('arrow-right', 'inline h-4 w-4') }}</a>{% endif %}
+        </nav>
+        <section id="comments" class="mt-10">
+          <h2 class="text-xl font-bold">प्रतिक्रिया ({{ np(comments|length) }})</h2>
+          <form method="post" action="{{ url_for('public.add_comment', slug=post.slug) }}" class="mt-4 space-y-3">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            {% if not current_user %}<input name="author_name" placeholder="नाम" class="w-full rounded-lg border border-border px-3 py-2 text-sm" required>{% endif %}
+            <textarea name="body" required minlength="2" maxlength="2000" placeholder="तपाईंको प्रतिक्रिया" class="min-h-28 w-full rounded-lg border border-border px-3 py-2 text-sm"></textarea>
+            <button class="rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground">पठाउनुहोस्</button>
+          </form>
+          <ul class="mt-6 space-y-4">{% for c in comments %}{% if not c.parent_id %}<li class="rounded-lg border border-border bg-card p-4"><p class="text-sm font-bold">{{ c.author_name or 'पाठक' }}</p><p class="mt-1 text-sm leading-relaxed">{{ c.body }}</p><p class="mt-1 text-xs text-muted-foreground">{{ ago(c.created_at) }}</p></li>{% endif %}{% endfor %}</ul>
+        </section>
+      </div>
+      <aside class="space-y-6 lg:col-span-4">
+        {{ ad_slot('sidebar_top') }}
+        <div class="ok-surface overflow-hidden"><div class="bg-primary px-4 py-3 font-bold text-primary-foreground">ट्रेन्डिङ</div><ol class="divide-y">{% for p in popular %}<li class="px-4 py-3 text-sm font-semibold"><a href="{{ url_for('public.post', slug=p.slug) }}">{{ p.title }}</a></li>{% endfor %}</ol></div>
+        {{ ad_slot('sidebar_mid') }}
+        <div class="ok-surface overflow-hidden"><div class="bg-primary px-4 py-3 font-bold text-primary-foreground">भर्खरै</div><ol class="divide-y">{% for p in recent if p.id != post.id %}<li class="px-4 py-3 text-sm"><a href="{{ url_for('public.post', slug=p.slug) }}">{{ p.title }}</a></li>{% endfor %}</ol></div>
+        <div class="lg:sticky lg:top-24">{{ ad_slot('sidebar_bottom') }}</div>
+      </aside>
+    </div>
+    {% if related %}
+    <section class="mt-12"><h2 class="mb-4 text-xl font-bold">सम्बन्धित समाचार</h2><div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{% for p in related %}{{ news_card(p) }}{% endfor %}</div></section>
+    {% endif %}
+  </article>
+</main>
+{% endblock %}

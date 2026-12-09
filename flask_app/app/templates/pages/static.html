@@ -1,0 +1,20 @@
+{% extends "layout.html" %}
+{% block title %}{{ title }} | {{ brand.name }}{% endblock %}
+{% block description %}{{ description }}{% endblock %}
+{% block content %}
+<div class="ok-ink-band"><div class="container mx-auto px-4 py-8 md:py-12"><h1 class="text-3xl font-extrabold md:text-4xl">{{ title }}</h1><p class="mt-2 max-w-2xl text-sm text-primary-foreground/70">{{ description }}</p></div></div>
+<main class="container mx-auto px-4 py-8 md:py-12">
+  {% if image %}<img src="{{ image }}" alt="{{ title }}" class="mx-auto mb-8 aspect-video w-full max-w-3xl rounded-md object-cover">{% endif %}
+  <article class="ok-prose mx-auto max-w-3xl">{{ content|safe }}</article>
+  {% if slug == 'contact' %}
+  <form method="post" class="mx-auto mt-8 max-w-3xl space-y-3 rounded-xl border border-border bg-card p-6">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <h2 class="text-xl font-bold">सन्देश पठाउनुहोस्</h2>
+    <input name="name" required placeholder="नाम" class="w-full rounded-lg border border-border px-3 py-2 text-sm">
+    <input name="email" type="email" required placeholder="इमेल" class="w-full rounded-lg border border-border px-3 py-2 text-sm">
+    <textarea name="message" required minlength="4" placeholder="सन्देश" class="min-h-32 w-full rounded-lg border border-border px-3 py-2 text-sm"></textarea>
+    <button class="rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground">पठाउनुहोस्</button>
+  </form>
+  {% endif %}
+</main>
+{% endblock %}

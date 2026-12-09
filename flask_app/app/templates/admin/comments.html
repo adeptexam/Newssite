@@ -1,0 +1,12 @@
+{% extends "admin/base.html" %}
+{% block admin %}
+<nav class="mb-4 flex gap-2 text-sm">{% for s in ['pending','approved','trash'] %}<a class="rounded-full px-3 py-1 {{ 'bg-primary text-primary-foreground' if status == s else 'bg-secondary' }}" href="?status={{ s }}">{{ s }}</a>{% endfor %} <a class="rounded-full bg-secondary px-3 py-1" href="{{ url_for('admin.comment_history') }}">History</a></nav>
+<ul class="space-y-3">{% for c in rows %}<li class="rounded-xl border bg-card p-4"><p class="text-sm font-bold">{{ c.author_name }}</p><p class="mt-1 text-sm">{{ c.body }}</p>
+<form method="post" action="{{ url_for('admin.moderate_comment', cid=c.id) }}?status={{ status }}" class="mt-2 flex flex-wrap gap-2">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <button name="action" value="approve" class="rounded bg-primary px-2 py-1 text-xs text-primary-foreground">Approve</button>
+  <button name="action" value="reject" class="rounded bg-secondary px-2 py-1 text-xs">Reject</button>
+  <button name="action" value="trash" class="rounded bg-destructive px-2 py-1 text-xs text-destructive-foreground">Trash</button>
+  <input name="body" placeholder="Reply" class="rounded border px-2 py-1 text-xs"><button name="action" value="reply" class="rounded border px-2 py-1 text-xs">Reply</button>
+</form></li>{% else %}<li class="text-sm text-muted-foreground">No comments in this queue.</li>{% endfor %}</ul>
+{% endblock %}

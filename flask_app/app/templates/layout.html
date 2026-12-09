@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="min-h-screen flex flex-col bg-background">
+  {% include "partials/header.html" %}
+  {% include "partials/hot.html" %}
+  {% include "partials/breaking.html" %}
+  <div class="min-h-[100svh] flex-1">
+    {% block content %}{% endblock %}
+  </div>
+  {% include "partials/footer.html" %}
+  {% include "partials/floating_ads.html" %}
+</div>
+{% endblock %}

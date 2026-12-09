@@ -1,0 +1,8 @@
+{% extends "admin/base.html" %}
+{% block admin %}
+<form class="mb-4 flex flex-wrap gap-2" method="get"><label class="text-sm">From <input type="date" name="from" value="{{ start }}" class="rounded border px-2 py-1"></label><label class="text-sm">To <input type="date" name="to" value="{{ end }}" class="rounded border px-2 py-1"></label><button class="rounded bg-secondary px-3 py-1 text-sm">Apply</button></form>
+<p class="mb-2 text-xs text-muted-foreground">From and To are inclusive.</p>
+<div class="mb-6 flex items-end gap-1 h-32">{% for day, n in series %}<div class="flex-1 bg-accent/80" style="height: {{ [n * 8, 8]|max }}px" title="{{ day }}: {{ n }}"></div>{% else %}<p class="text-sm text-muted-foreground">No reads in this range.</p>{% endfor %}</div>
+<h2 class="font-bold">All-time most read</h2>
+<ol class="mt-2 divide-y rounded-xl border bg-card text-sm">{% for p in ranking %}<li class="flex justify-between p-3"><a href="{{ url_for('public.post', slug=p.slug) }}">{{ p.title }}</a><span>{{ p.total_views or 0 }}</span></li>{% endfor %}</ol>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}पासवर्ड रिसेट | RONB Update{% endblock %}
+{% block body %}
+<main class="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5">
+  <a href="{{ url_for('auth.auth_page') }}" class="mb-6 text-sm font-semibold text-accent">{{ icon('arrow-left', 'inline h-4 w-4') }} लगइन</a>
+  <h1 class="font-noto text-3xl font-bold text-primary">नयाँ पासवर्ड</h1>
+  <form method="post" class="mt-6 space-y-4 rounded-3xl border border-border bg-card p-6 shadow-card">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input name="password" type="password" required minlength="6" maxlength="72" placeholder="नयाँ पासवर्ड" class="w-full rounded-xl border border-border px-3 py-3 text-sm">
+    <button class="w-full rounded-xl bg-primary py-3 font-bold text-primary-foreground">पासवर्ड सेभ गर्नुहोस्</button>
+  </form>
+</main>
+{% endblock %}

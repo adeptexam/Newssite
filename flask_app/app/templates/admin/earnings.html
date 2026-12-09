@@ -1,0 +1,4 @@
+{% extends "admin/base.html" %}
+{% block admin %}
+<table class="w-full rounded-xl border bg-card text-sm"><thead><tr class="border-b"><th class="p-3 text-left">Slot</th><th>Event</th><th>Count</th></tr></thead><tbody>{% for slot, kind, n in rows %}<tr class="border-b"><td class="p-3">{{ slot }}</td><td>{{ kind }}</td><td>{{ n }}</td></tr>{% else %}<tr><td class="p-6 text-muted-foreground" colspan="3">No ad events yet.</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

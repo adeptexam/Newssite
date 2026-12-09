@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}लगइन | RONB Update{% endblock %}
+{% block body %}
+<div class="relative min-h-screen overflow-hidden bg-background">
+  <svg class="pointer-events-none absolute bottom-0 left-0 h-40 w-full text-primary sm:h-56" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" opacity="0.12" d="M0 60 C 420 220 900 240 1440 120 L1440 220 L0 220 Z"/><path fill="currentColor" d="M0 110 C 300 220 560 230 820 220 L0 220 Z"/></svg>
+  <div class="relative mx-auto flex min-h-screen max-w-6xl flex-col px-5 py-5 sm:px-8">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <a href="{{ url_for('public.home') }}" class="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-semibold shadow-xs">{{ icon('arrow-left', 'h-4 w-4') }}<span class="hidden sm:inline">पछाडि</span></a>
+        <a href="{{ url_for('public.home') }}" class="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-semibold shadow-xs">{{ icon('home', 'h-4 w-4') }}<span class="hidden sm:inline">गृहपृष्ठ</span></a>
+      </div>
+      <button type="button" id="lang-toggle" class="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-semibold shadow-xs">{{ icon('globe', 'h-4 w-4') }} <span data-lang-label>नेपाली</span></button>
+    </div>
+    <div class="grid flex-1 items-center gap-10 py-6 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+      <section class="hidden lg:block">
+        <a href="{{ url_for('public.home') }}" class="inline-block [&_img]:max-h-16"><img src="{{ brand.logo }}" alt="{{ brand.name }}" class="h-16 w-auto max-w-[320px] object-contain"></a>
+        <span class="mt-12 block h-1 w-20 rounded-full bg-accent"></span>
+        <h2 class="mt-6 font-noto text-5xl font-bold leading-[1.15] text-primary xl:text-6xl"><span data-np>हरेक खबर,</span><span data-en class="hidden">Stay Informed,</span><br><span class="text-accent"><span data-np>तपाईंको हातमा।</span><span data-en class="hidden">Stay Updated.</span></span></h2>
+        <p class="mt-5 max-w-md text-lg leading-relaxed text-muted-foreground"><span data-np>राष्ट्रिय, प्रशासनिक तथा समसामयिक विषयका विश्वसनीय र अद्यावधिक सूचना एकै ठाउँमा।</span><span data-en class="hidden">Trusted, up-to-date national, administrative and current-affairs news in one place.</span></p>
+      </section>
+      <main class="mx-auto w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-card sm:p-9">
+        <a href="{{ url_for('public.home') }}" class="mx-auto mb-7 flex justify-center"><img src="{{ brand.logo }}" alt="{{ brand.name }}" class="h-14 w-auto max-w-[280px] object-contain"></a>
+        <div class="grid grid-cols-2 gap-1 rounded-full bg-secondary p-1" role="tablist">
+          <button type="button" data-auth-tab="signin" class="inline-flex items-center justify-center gap-2 rounded-full py-2.5 text-sm font-bold {{ 'bg-primary text-primary-foreground shadow-xs' if mode == 'signin' else 'text-muted-foreground' }}">{{ icon('user', 'h-4 w-4') }} <span data-np>लगइन</span><span data-en class="hidden">Login</span></button>
+          <button type="button" data-auth-tab="signup" class="inline-flex items-center justify-center gap-2 rounded-full py-2.5 text-sm font-bold {{ 'bg-primary text-primary-foreground shadow-xs' if mode == 'signup' else 'text-muted-foreground' }}">{{ icon('user-plus', 'h-4 w-4') }} <span data-np>नयाँ खाता</span><span data-en class="hidden">Create Account</span></button>
+        </div>
+        <h1 class="mt-7 font-noto text-3xl font-bold text-primary" id="auth-heading">{{ 'फेरि स्वागत छ' if mode == 'signin' else 'नयाँ खाता खोल्नुहोस्' }}</h1>
+        <form method="post" class="mt-6 space-y-4" id="auth-form">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="mode" id="auth-mode" value="{{ mode }}">
+          <div class="relative {{ '' if mode == 'signup' else 'hidden' }}" id="name-wrap">
+            <input name="full_name" value="{{ full_name or '' }}" placeholder="पूरा नाम" maxlength="100" class="w-full rounded-xl border border-border bg-card py-3 pl-11 pr-3.5 text-sm">
+            <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground">{{ icon('user', 'h-4 w-4') }}</span>
+          </div>
+          <div class="relative">
+            <input name="email" type="email" required value="{{ email or '' }}" placeholder="इमेल" autocomplete="email" class="w-full rounded-xl border border-border bg-card py-3 pl-11 pr-3.5 text-sm">
+            <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground">{{ icon('mail', 'h-4 w-4') }}</span>
+          </div>
+          <div class="relative">
+            <input id="password" name="password" type="password" required minlength="6" maxlength="72" placeholder="पासवर्ड" class="w-full rounded-xl border border-border bg-card py-3 pl-11 pr-11 text-sm">
+            <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground">{{ icon('lock', 'h-4 w-4') }}</span>
+            <button type="button" data-toggle-pw aria-label="पासवर्ड देखाउनुहोस्" class="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center text-muted-foreground">{{ icon('eye', 'h-4 w-4') }}</button>
+          </div>
+          <div class="flex justify-end {{ '' if mode == 'signin' else 'hidden' }}" id="forgot-wrap">
+            <button type="submit" formaction="{{ url_for('auth.reset_request') }}" class="text-sm font-semibold text-accent">पासवर्ड बिर्सनुभयो?</button>
+          </div>
+          <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 font-bold text-primary-foreground"><span id="submit-label">{{ 'लगइन गर्नुहोस्' if mode == 'signin' else 'खाता खोल्नुहोस्' }}</span> {{ icon('arrow-right', 'h-4 w-4') }}</button>
+        </form>
+        <div class="my-5 flex items-center gap-3 text-xs text-muted-foreground"><span class="h-px flex-1 bg-border"></span>वा<span class="h-px flex-1 bg-border"></span></div>
+        <a href="{{ url_for('auth.google') }}" class="inline-flex w-full items-center justify-center gap-3 rounded-xl border border-border py-3 text-sm font-bold">Google बाट जारी राख्नुहोस्</a>
+        <p class="mt-7 text-center text-xs text-muted-foreground">© {{ year or 2026 }} RONB Update · <a class="text-accent" href="{{ url_for('public.privacy') }}">गोपनीयता</a> · <a class="text-accent" href="{{ url_for('public.terms') }}">सर्तहरू</a></p>
+      </main>
+    </div>
+  </div>
+</div>
+{% endblock %}

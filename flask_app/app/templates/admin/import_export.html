@@ -1,0 +1,5 @@
+{% extends "admin/base.html" %}
+{% block admin %}
+<div class="flex flex-wrap gap-3"><a class="rounded bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground" href="{{ url_for('admin.export_posts') }}">Download JSON</a></div>
+<form method="post" enctype="multipart/form-data" class="mt-4 rounded-xl border bg-card p-4"><input type="hidden" name="csrf" value="{{ csrf }}"><p class="mb-2 text-sm">Import a JSON file of posts. They land as drafts and HTML is sanitized. Existing slugs are skipped.</p><input type="file" name="file" accept="application/json" required><button class="ml-2 rounded border px-3 py-1 text-sm">Import</button></form>
+{% endblock %}

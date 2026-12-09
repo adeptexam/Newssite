@@ -1,0 +1,21 @@
+<div class="flex h-full flex-col">
+  <a href="{{ url_for('public.home') }}" class="mb-6 px-2 py-1 text-sidebar-foreground"><img src="{{ url_for('static', filename='img/logo.svg') }}" alt="RONB Update" class="h-9 w-auto max-w-[160px] bg-card object-contain"></a>
+  <nav class="flex-1 space-y-5 overflow-y-auto">
+    {% for label, items in nav_groups %}
+    <div class="space-y-1">
+      <p class="px-3.5 text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40">{{ label }}</p>
+      {% for href, text, ic, end in items %}
+      <a href="{{ href }}" class="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium {{ 'bg-sidebar-primary text-sidebar-primary-foreground shadow-xs' if (request.path == href if end else request.path.startswith(href) and href != '/admin') or (end and request.path == '/admin') else 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">{{ icon(ic, 'h-4 w-4') }} {{ text }}</a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </nav>
+  <div class="mt-4 space-y-1 border-t border-sidebar-border pt-4">
+    <a href="{{ url_for('public.home') }}" class="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent">{{ icon('globe', 'h-4 w-4') }} Visit Site</a>
+    <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent">{{ icon('log-out', 'h-4 w-4') }} Log Out</button></form>
+    <div class="mt-3 flex items-center gap-2.5 rounded-lg bg-sidebar-accent/40 px-3 py-2.5">
+      <span class="grid h-8 w-8 place-items-center rounded-full bg-accent text-xs font-bold text-accent-foreground">{{ (current_user.email or '?')[0]|upper }}</span>
+      <div class="min-w-0"><p class="truncate text-[11px] text-sidebar-foreground/80">{{ current_user.email }}</p><p class="text-[10px] uppercase tracking-wider text-sidebar-foreground/40">{{ role_label }}</p></div>
+    </div>
+  </div>
+</div>

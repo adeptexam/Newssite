@@ -1,0 +1,117 @@
+{% macro category_label(text) %}
+<span class="inline-flex items-center gap-2 text-xs font-bold leading-6 text-nav-brand"><span class="h-1.5 w-1.5 shrink-0 bg-accent" aria-hidden="true"></span>{{ text }}</span>
+{% endmacro %}
+
+{% macro meta_time(post) %}
+<span class="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">{{ icon('clock', 'w-3 h-3') }}{{ post_ago(post) }}</span>
+{% endmacro %}
+
+{% macro news_card(post, variant='vertical', show_category=true, show_excerpt=false) %}
+  {% set href = url_for('public.post', slug=post.slug) %}
+  {% set image, photo = card_image(post) %}
+  {% set category = post.category.name_np if post.category else none %}
+  {% if variant == 'wide' %}
+  <article class="group grid grid-cols-[112px_minmax(0,1fr)] gap-3 border-b border-border py-4 last:border-0 sm:grid-cols-[minmax(0,220px)_1fr] sm:gap-5 sm:py-5">
+    <a href="{{ href }}" class="block aspect-[4/3] overflow-hidden rounded-lg sm:aspect-[16/10]"><img src="{{ image }}" alt="{{ post.title }}" loading="lazy" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"></a>
+    <div class="min-w-0">
+      {% if show_category and category %}<span class="inline-flex max-w-full items-center truncate rounded-[3px] border border-peach-foreground/15 bg-peach/70 px-2.5 py-px text-[11px] font-semibold leading-5 text-peach-foreground sm:text-xs">{{ category }}</span>{% endif %}
+      <h3 class="ok-card-title mt-1.5 text-[15px] text-nav-ink line-clamp-3 group-hover:text-nav-brand sm:mt-2 sm:text-lg md:text-xl"><a href="{{ href }}">{{ post.title }}</a></h3>
+      {% if post.excerpt %}<p class="mt-2 hidden text-sm text-muted-foreground line-clamp-2 sm:block">{{ post.excerpt }}</p>{% endif %}
+      <div class="mt-2.5">{{ meta_time(post) }}</div>
+    </div>
+  </article>
+  {% elif variant == 'horizontal' %}
+  <article class="group flex gap-3 sm:gap-3.5">
+    <a href="{{ href }}" class="h-[74px] w-[104px] shrink-0 overflow-hidden rounded-lg sm:h-20 sm:w-28 md:h-24 md:w-32"><img src="{{ image }}" alt="{{ post.title }}" loading="lazy" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"></a>
+    <div class="min-w-0 flex-1">
+      {% if show_category and category %}<span class="inline-flex rounded-[3px] border border-peach-foreground/15 bg-peach/70 px-2.5 py-px text-[11px] font-semibold text-peach-foreground">{{ category }}</span>{% endif %}
+      <h3 class="ok-card-title mt-1 text-sm text-nav-ink line-clamp-2 group-hover:text-nav-brand sm:mt-1.5 md:text-base md:line-clamp-3"><a href="{{ href }}">{{ post.title }}</a></h3>
+      <div class="mt-1.5">{{ meta_time(post) }}</div>
+    </div>
+  </article>
+  {% elif variant == 'small' %}
+  <article class="group flex gap-3">
+    <a href="{{ href }}" class="h-14 w-20 shrink-0 overflow-hidden rounded-md"><img src="{{ image }}" alt="{{ post.title }}" loading="lazy" class="h-full w-full object-cover"></a>
+    <div class="min-w-0 flex-1">
+      <h3 class="ok-card-title text-sm font-semibold text-nav-ink line-clamp-2 group-hover:text-nav-brand"><a href="{{ href }}">{{ post.title }}</a></h3>
+      <div class="mt-1">{{ meta_time(post) }}</div>
+    </div>
+  </article>
+  {% else %}
+  <article class="group flex min-w-0 flex-col overflow-hidden rounded-md border border-border/70 bg-card shadow-card transition-shadow hover:shadow-hover">
+    <a href="{{ href }}" class="relative block aspect-[16/10] overflow-hidden">
+      <img src="{{ image }}" alt="{{ post.title }}" loading="lazy" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105">
+      {% if show_category and category %}<span class="absolute bottom-3 left-4"><span class="inline-flex rounded-[3px] border border-peach-foreground/15 bg-peach/70 px-2.5 py-px text-[11px] font-semibold text-peach-foreground sm:text-xs">{{ category }}</span></span>{% endif %}
+    </a>
+    <div class="flex flex-1 flex-col p-3.5 sm:p-5">
+      <h3 class="ok-card-title text-[15px] text-nav-ink line-clamp-3 group-hover:text-nav-brand sm:text-base"><a href="{{ href }}">{{ post.title }}</a></h3>
+      {% if show_excerpt and post.excerpt %}<p class="mt-2.5 text-sm leading-relaxed text-muted-foreground line-clamp-2 sm:mt-3">{{ post.excerpt }}</p>{% endif %}
+      <div class="mt-auto pt-3 sm:pt-4">{{ meta_time(post) }}</div>
+    </div>
+  </article>
+  {% endif %}
+{% endmacro %}
+
+{% macro category_story(post, featured=false) %}
+  {% set href = url_for('public.post', slug=post.slug) %}
+  {% set image, photo = card_image(post) %}
+  <article class="group min-w-0 {{ 'grid gap-5 md:grid-cols-[1.35fr_1fr] md:items-center md:gap-8' if featured else 'flex flex-col overflow-hidden rounded-md border border-border/70 bg-card shadow-card transition-shadow hover:shadow-hover' }}">
+    <div class="min-w-0">
+      <a href="{{ href }}" aria-label="{{ post.title }}" class="relative block aspect-[16/10] overflow-hidden bg-nav-muted {{ 'rounded-md' if featured else 'rounded-none' }}">
+        {% if image %}<img src="{{ image }}" alt="{{ photo.alt if photo else post.title }}" loading="{{ 'eager' if featured else 'lazy' }}" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105">{% else %}<span class="flex h-full items-center justify-center gap-2 text-sm text-nav-brand">{{ icon('image-off', 'h-5 w-5') }}तस्बिर उपलब्ध छैन</span>{% endif %}
+      </a>
+      {% if photo %}<p class="mt-2 text-xs leading-relaxed text-muted-foreground {{ '' if featured else 'px-4 sm:px-5' }}">फाइल तस्बिर · <a href="{{ photo.source }}" class="underline underline-offset-2" target="_blank" rel="noopener noreferrer">{{ photo.credit }}</a></p>{% endif %}
+    </div>
+    <div class="{{ 'min-w-0' if featured else 'flex flex-1 flex-col p-3.5 sm:p-5' }}">
+      <div class="mb-2 flex flex-wrap items-center gap-2 text-xs font-bold text-nav-brand">
+        {{ category_label(post.category.name_np if post.category else 'समाचार') }}
+        {% if featured %}<span class="border-l border-nav-border pl-2 text-nav-ink/65">प्रमुख समाचार</span>{% endif %}
+      </div>
+      <h2 class="font-noto font-bold text-nav-ink group-hover:text-nav-brand {{ 'text-2xl leading-[1.5] sm:text-3xl' if featured else 'text-lg leading-[1.55]' }}"><a href="{{ href }}">{{ post.title }}</a></h2>
+      {% if post.excerpt %}<p class="mt-3 text-body {{ 'line-clamp-3 text-base leading-relaxed' if featured else 'line-clamp-2 text-sm leading-relaxed' }}">{{ post.excerpt }}</p>{% endif %}
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground {{ 'mt-5' if featured else 'mt-auto pt-3 sm:pt-4' }}">
+        {% if featured %}<span class="font-semibold text-nav-brand">{{ display_author(post) }}</span>{% endif %}
+        <span class="inline-flex items-center gap-1.5">{{ icon('clock', 'h-3.5 w-3.5') }}{{ post_ago(post) }}</span>
+      </div>
+      {% if featured %}<a href="{{ href }}" class="mt-5 inline-flex items-center gap-2 border-b-2 border-accent pb-1 text-sm font-bold text-nav-brand">पूरा समाचार {{ icon('arrow-up-right', 'h-4 w-4') }}</a>{% endif %}
+    </div>
+  </article>
+{% endmacro %}
+
+{% macro section_block(title, href, posts, variant='grid', limit=8, columns=4) %}
+  {% if posts %}
+  <section class="mb-10">
+    <div class="ok-section-heading">
+      <h2>{{ title }}</h2>
+      {% if href %}<a href="{{ href }}" class="group flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-accent">सबै हेर्नुहोस् {{ icon('chevron-right', 'w-4 h-4 transition-transform duration-200 group-hover:translate-x-1') }}</a>{% endif %}
+    </div>
+    {% if variant == 'mixed' %}
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div class="lg:col-span-6">{{ news_card(posts[0], 'vertical', true, true) }}</div>
+      <div class="flex flex-col gap-4 lg:col-span-6">{% for post in posts[1:5] %}{{ news_card(post, 'horizontal', false) }}{% endfor %}</div>
+    </div>
+    {% elif variant == 'list' %}
+    <div class="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">{% for post in posts[:6] %}{{ news_card(post, 'horizontal') }}{% endfor %}</div>
+    {% elif variant == 'carousel' %}
+    <div class="flex gap-5 overflow-x-auto pb-2 scrollbar-hide">{% for post in posts[:limit] %}<div class="w-[78%] shrink-0 min-[480px]:w-[46%] lg:w-[23%]">{{ news_card(post) }}</div>{% endfor %}</div>
+    {% elif variant == 'overlay' %}
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      {% for post in posts[:5] %}
+      <article class="group relative overflow-hidden rounded-md shadow-card {{ 'min-h-[260px] md:col-span-2 lg:col-span-2 lg:row-span-2 sm:min-h-[380px]' if loop.first else 'min-h-[180px]' }}">
+        <a href="{{ url_for('public.post', slug=post.slug) }}" class="block h-full">
+          {% set image, photo = card_image(post) %}
+          <img src="{{ image }}" alt="{{ post.title }}" class="absolute inset-0 h-full w-full object-cover">
+          <div class="absolute inset-0" style="background: var(--gradient-overlay)"></div>
+          <div class="absolute inset-x-0 bottom-0 p-4 sm:p-5"><h3 class="ok-card-title line-clamp-3 text-primary-foreground {{ 'text-lg sm:text-2xl' if loop.first else 'text-base' }}">{{ post.title }}</h3><p class="mt-1.5 text-[13px] text-primary-foreground/80">{{ post_ago(post) }}</p></div>
+        </a>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="grid grid-cols-1 gap-x-5 gap-y-6 min-[480px]:grid-cols-2 {{ 'lg:grid-cols-4' if columns == 4 else 'xl:grid-cols-3' }}">
+      {% for post in posts[:limit] %}{{ news_card(post) }}{% endfor %}
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+{% endmacro %}

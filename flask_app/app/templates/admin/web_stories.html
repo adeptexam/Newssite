@@ -1,0 +1,5 @@
+{% extends "admin/base.html" %}
+{% block admin %}
+<form method="post" class="mb-4 grid gap-2 rounded-xl border bg-card p-4 sm:grid-cols-2"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="title" placeholder="Title" required class="rounded border px-2 py-2 text-sm"><input name="category" placeholder="Category" class="rounded border px-2 py-2 text-sm"><input name="image" placeholder="Slide image URL" class="rounded border px-2 py-2 text-sm sm:col-span-2"><input name="caption" placeholder="Caption" class="rounded border px-2 py-2 text-sm"><select name="status" class="rounded border px-2 py-2 text-sm"><option>draft</option><option>published</option></select><button class="rounded bg-primary px-3 py-2 text-sm text-primary-foreground">Save story</button></form>
+<ul class="divide-y rounded-xl border bg-card">{% for s in rows %}<li class="flex items-center gap-3 p-3">{% if s.cover_image %}<img src="{{ s.cover_image }}" alt="" class="h-12 w-12 rounded object-cover">{% endif %}<span>{{ s.title }}</span><span class="text-xs uppercase text-muted-foreground">{{ s.status }}</span></li>{% endfor %}</ul>
+{% endblock %}

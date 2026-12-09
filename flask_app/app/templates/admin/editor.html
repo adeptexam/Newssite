@@ -1,0 +1,49 @@
+{% extends "admin/base.html" %}
+{% block admin %}
+<form method="post" class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="space-y-4">
+    <input name="title" required value="{{ post.title if post else '' }}" placeholder="Headline" class="w-full rounded-lg border border-border bg-card px-3 py-3 font-noto text-2xl font-bold">
+    <input name="slug" value="{{ post.slug if post else '' }}" placeholder="slug" class="w-full rounded-lg border border-border px-3 py-2 text-sm">
+    <textarea name="excerpt" placeholder="Summary" class="min-h-20 w-full rounded-lg border border-border px-3 py-2 text-sm">{{ post.excerpt if post else '' }}</textarea>
+    <div class="rounded-xl border border-border bg-card">
+      <div class="flex flex-wrap gap-1 border-b p-2">
+        <button type="button" data-editor-mode="write" class="rounded px-2 py-1 text-xs font-bold">Write</button>
+        <button type="button" data-editor-mode="html" class="rounded px-2 py-1 text-xs font-bold">HTML</button>
+        <button type="button" data-editor-mode="split" class="rounded px-2 py-1 text-xs font-bold">Split</button>
+        <button type="button" data-editor-mode="preview" class="rounded px-2 py-1 text-xs font-bold">Preview</button>
+        <span class="mx-2 h-4 w-px bg-border"></span>
+        <button type="button" data-editor-cmd="bold" class="rounded px-2 text-sm font-bold">B</button>
+        <button type="button" data-editor-cmd="italic" class="rounded px-2 text-sm italic">I</button>
+        <button type="button" data-editor-cmd="formatBlock" class="rounded px-2 text-sm">H2</button>
+        <button type="button" data-editor-cmd="insertUnorderedList" class="rounded px-2 text-sm">List</button>
+        <button type="button" data-editor-cmd="createLink" class="rounded px-2 text-sm">Link</button>
+        <button type="button" data-editor-cmd="insertImage" class="rounded px-2 text-sm">Image</button>
+      </div>
+      <div class="grid lg:grid-cols-2">
+        <div id="pane-write" class="min-h-64 p-3"><div id="editor-surface" contenteditable="true" class="ok-prose min-h-64 outline-none">{{ (post.content if post else '')|safe }}</div></div>
+        <div id="pane-html" class="hidden min-h-64 p-3"><textarea id="editor-html" class="min-h-64 w-full font-mono text-xs">{{ post.content if post else '' }}</textarea></div>
+      </div>
+      <div id="pane-preview" class="hidden p-3"><div id="editor-preview" class="ok-prose"></div></div>
+      <input type="hidden" name="content" id="content-field" value="{{ post.content if post else '' }}">
+    </div>
+  </div>
+  <aside class="space-y-3">
+    <label class="block text-xs font-bold">Status<select name="status" class="mt-1 w-full rounded-lg border px-2 py-2 text-sm">{% for s in ['draft','review','scheduled','published'] %}<option value="{{ s }}" {{ 'selected' if post and post.status == s }}>{{ s }}</option>{% endfor %}</select></label>
+    <label class="block text-xs font-bold">When scheduled<input type="datetime-local" name="scheduled_at" class="mt-1 w-full rounded-lg border px-2 py-2 text-sm"></label>
+    <label class="block text-xs font-bold">Category<select name="category_id" class="mt-1 w-full rounded-lg border px-2 py-2 text-sm"><option value="">—</option>{% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if post and post.category_id == c.id }}>{{ c.name_np }}</option>{% endfor %}</select></label>
+    <label class="block text-xs font-bold">Image URL<input name="image_url" value="{{ post.image_url if post else '' }}" class="mt-1 w-full rounded-lg border px-2 py-2 text-sm"></label>
+    <label class="block text-xs font-bold">Video URL<input name="video_url" value="{{ post.video_url if post else '' }}" class="mt-1 w-full rounded-lg border px-2 py-2 text-sm"></label>
+    <label class="block text-xs font-bold">Keywords<input name="seo_keywords" value="{{ (post.seo_keywords or [])|join(', ') if post else '' }}" class="mt-1 w-full rounded-lg border px-2 py-2 text-sm"></label>
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_breaking" value="1" {{ 'checked' if post and post.is_breaking }}> Breaking</label>
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_featured" value="1" {{ 'checked' if post and post.is_featured }}> Featured</label>
+    <label class="block text-xs font-bold">Source<input name="source_name" value="{{ post.source_name if post else '' }}" class="mt-1 w-full rounded-lg border px-2 py-2 text-sm"></label>
+    <label class="block text-xs font-bold">Source URL<input name="source_url" value="{{ post.source_url if post else '' }}" class="mt-1 w-full rounded-lg border px-2 py-2 text-sm"></label>
+    <label class="block text-xs font-bold">Public correction<textarea name="correction" class="mt-1 w-full rounded-lg border px-2 py-2 text-sm"></textarea></label>
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="correction_public" value="1" checked> Show correction to readers</label>
+    <button class="w-full rounded-lg bg-primary py-2.5 font-bold text-primary-foreground">Save</button>
+    {% if post %}<button formaction="{{ url_for('admin.delete_post', post_id=post.id) }}" formmethod="post" class="w-full rounded-lg border border-destructive py-2 text-sm text-destructive" onclick="return confirm('Delete this story?')">Delete</button>{% endif %}
+    {% if revisions %}<div class="text-xs text-muted-foreground"><p class="font-bold">Revisions</p>{% for r in revisions %}<p>{{ r.created_at }} · {{ r.status }}</p>{% endfor %}</div>{% endif %}
+  </aside>
+</form>
+{% endblock %}
