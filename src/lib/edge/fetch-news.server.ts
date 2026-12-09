@@ -1,8 +1,4 @@
-import { env } from "./env";
-import { createClient } from "@supabase/supabase-js";
-
-const SUPABASE_URL = () => env("SUPABASE_URL")!;
-const SERVICE_KEY = () => env("SUPABASE_SERVICE_ROLE_KEY")!;
+import { localAdmin, type LocalClient } from "@/integrations/local/api";
 
 /** Nepali feed category labels mapped to our own category slugs. */
 const CATEGORY_MAP: Array<[RegExp, string]> = [
@@ -89,8 +85,7 @@ function pickCategory(block: string, fallback: string | null, slugToId: Map<stri
   return fallback ?? slugToId.get("national") ?? null;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Admin = ReturnType<typeof createClient<any>>;
+type Admin = LocalClient;
 export type ImportReport = { inserted: number; skipped: number; report: Array<{ source: string; found: number; added: number; skipped: number; status: string }> };
 
 /** Canonical link used for duplicate checks: no tracking query, no trailing slash, https. */
@@ -180,7 +175,7 @@ export async function importFeeds(supabase: Admin): Promise<ImportReport> {
 /** Manual "Refresh now" from the newsroom: staff only. */
 export async function handle(req: Request): Promise<Response> {
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
-  const supabase = createClient(SUPABASE_URL(), SERVICE_KEY(), { auth: { persistSession: false } });
+  const supabase = localAdmin();
   const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
   const { data: me } = await supabase.auth.getUser(token);
   if (!me?.user) return json({ error: "Sign in required." }, 401);

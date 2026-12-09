@@ -1,11 +1,11 @@
 {
-  "compatibility_date": "2026-12-08",
+  "compatibility_date": "2026-12-09",
   "main": "index.mjs",
   "assets": {
     "binding": "ASSETS",
-    "directory": "..\\public"
+    "directory": "../public"
   },
-  "name": "vite-react-shadcn-ts",
+  "name": "adeptexam-newssite",
   "compatibility_flags": [
     "nodejs_compat"
   ],

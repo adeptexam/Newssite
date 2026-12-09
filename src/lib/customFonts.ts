@@ -45,8 +45,8 @@ export const cleanFontName = (s: string) =>
 
 /** Versioned, long-cache URL served by the font-file function. A new path or version always changes the URL. */
 export function fontFileUrl(path: string, version: number) {
-  const base = import.meta.env.VITE_SUPABASE_URL as string;
-  return `${base}/functions/v1/font-file?p=${encodeURIComponent(path)}&v=${version}`;
+  const base = import.meta.env["VITE_LOCAL_API_URL"] || "http://127.0.0.1:8000";
+  return `${base}/media/site-assets/${path.split("/").map(encodeURIComponent).join("/")}?v=${version}`;
 }
 
 export const fontStack = (name: string) => `'${name}', 'Noto Sans Devanagari', sans-serif`;

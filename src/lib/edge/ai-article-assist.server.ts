@@ -1,5 +1,5 @@
 import { env } from "./env";
-import { createClient } from "@supabase/supabase-js";
+import { localUser } from "@/integrations/local/api";
 const corsHeaders: Record<string, string> = {};
 import {
   createLovableAiGatewayRunIdFetch,
@@ -32,9 +32,7 @@ export async function handle(req: Request): Promise<Response> {
   try {
     // Staff only
     const auth = req.headers.get("Authorization") ?? "";
-    const sb = createClient(env("SUPABASE_URL")!, env("SUPABASE_ANON_KEY")!, {
-      global: { headers: { Authorization: auth } },
-    });
+    const sb = localUser(auth);
     const { data: u } = await sb.auth.getUser();
     if (!u.user) return json({ error: "लगइन आवश्यक छ" }, 401);
     const [{ data: staff }, { data: writer }] = await Promise.all([

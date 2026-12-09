@@ -5,8 +5,8 @@ export const Route = createFileRoute("/news-sitemap.xml")({
   server: {
     handlers: {
       GET: async () => {
-        const base = process.env["SUPABASE_URL"] ?? process.env["VITE_SUPABASE_URL"];
-        const res = await fetch(`${base}/functions/v1/feeds?type=news`);
+        const base = process.env["LOCAL_API_URL"] ?? "http://127.0.0.1:8000";
+        const res = await fetch(`${base}/feeds?type=news`);
         if (!res.ok) return new Response("Feed unavailable", { status: 502 });
         return new Response(await res.text(), {
           headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=600" },

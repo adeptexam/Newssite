@@ -1,5 +1,4 @@
-import { env } from "./env";
-import { createClient } from "@supabase/supabase-js";
+import { localAdmin } from "@/integrations/local/api";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -14,20 +13,20 @@ const ADMIN_MANAGEABLE = ["editor", "writer", "reporter", "user"];
 export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   try {
-    const url = env("SUPABASE_URL")!;
     const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
-    const admin = createClient(url, env("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const admin = localAdmin();
 
     const { data: me } = await admin.auth.getUser(token);
-    if (!me?.user) return json({ error: "Sign in required." }, 401);
-    const { data: myRoles } = await admin.from("user_roles").select("role").eq("user_id", me.user.id);
+    const actor = me?.user;
+    if (!actor) return json({ error: "Sign in required." }, 401);
+    const { data: myRoles } = await admin.from("user_roles").select("role").eq("user_id", actor.id);
     const mine = (myRoles ?? []).map((r) => r.role as string);
     const isSuper = mine.includes("superadmin");
     if (!isSuper && !mine.includes("admin")) return json({ error: "You don't have permission to manage users." }, 403);
 
     const { action, user_id, full_name, phone, reassign_to } = await req.json();
     if (typeof user_id !== "string" || !/^[0-9a-f-]{36}$/i.test(user_id)) return json({ error: "Invalid user." }, 400);
-    if (user_id === me.user.id) return json({ error: "You can't change your own account here. Use your profile page." }, 400);
+    if (user_id === actor.id) return json({ error: "You can't change your own account here. Use your profile page." }, 400);
 
     const { data: theirRoles } = await admin.from("user_roles").select("role").eq("user_id", user_id);
     const theirs = (theirRoles ?? []).map((r) => r.role as string);
@@ -36,7 +35,7 @@ export async function handle(req: Request): Promise<Response> {
     }
 
     const setStatus = (status: string) =>
-      admin.from("user_account_status").upsert({ user_id, status, updated_by: me.user.id, updated_at: new Date().toISOString() });
+      admin.from("user_account_status").upsert({ user_id, status, updated_by: actor.id, updated_at: new Date().toISOString() });
 
     switch (action) {
       case "update": {

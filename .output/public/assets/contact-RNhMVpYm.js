@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-CXCudH8Z.js";import{t}from"./StaticPage-DDWmrmwZ.js";var n=e(),r=()=>(0,n.jsx)(t,{slug:`contact`});export{r as component};
