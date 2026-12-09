@@ -18,7 +18,7 @@ Changes made via Lovable will be committed automatically to this repo.
 
 If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
 
-You need Node.js & npm ([install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)) and Python 3. The site reads a local SQLite database through `python3 -m pyapp.server` on port 8000.
+You need Node.js & npm ([install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)), Python 3, and espeak-ng (`sudo apt-get install -y espeak-ng`). The site reads a local SQLite database through `python3 -m pyapp.server` on port 8000. Article audio is synthesized offline in Python.
 
 Follow these steps:
 

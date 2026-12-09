@@ -17,6 +17,7 @@ from pyapp.engine import Engine, QueryError
 from pyapp import rpc
 from pyapp.schema import load_tables
 from pyapp.seed import ADMIN_EMAIL
+from pyapp.speech import plain, rank_article, summarize, synthesize
 
 SERVICE_TOKEN = os.environ.get("LOCAL_SERVICE_TOKEN", "local-dev-service")
 HOST = os.environ.get("LOCAL_API_HOST", "0.0.0.0")
@@ -116,6 +117,12 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/auth/password":
                     self._password()
                     return
+                if path == "/audio/article":
+                    self._article_audio()
+                    return
+                if path == "/editorial/rank":
+                    self._rank()
+                    return
                 self._send(404, {"error": "Not found"})
         except sqlite3.IntegrityError as exc:
             code = "23505" if "UNIQUE" in str(exc).upper() else "23503"
@@ -159,6 +166,48 @@ class Handler(BaseHTTPRequestHandler):
         body = self._body()
         data = rpc.call(CONN, body.get("fn") or "", body.get("args") or {}, actor_for(self.headers))
         self._send(200, {"data": data, "error": None})
+
+    def _newsroom(self) -> dict:
+        actor = actor_for(self.headers)
+        roles = set(actor.get("roles") or [])
+        allowed = actor.get("service") or bool(roles & {"superadmin", "admin", "editor", "writer"})
+        if not allowed:
+            raise PermissionError("सम्पादकलाई मात्र अनुमति छ")
+        return actor
+
+    def _article_audio(self) -> None:
+        self._newsroom()
+        body = self._body()
+        post_id = str(body.get("post_id") or "")
+        row = CONN.execute("SELECT id, title, excerpt, content FROM posts WHERE id = ?", (post_id,)).fetchone()
+        if not row:
+            raise QueryError("समाचार भेटिएन")
+        CONN.execute("UPDATE posts SET audio_status = 'processing' WHERE id = ?", (post_id,))
+        CONN.commit()
+        article = plain(row["content"] or "")
+        summary = (row["excerpt"] or "").strip()
+        if not summary and len(article) > 40:
+            summary = summarize(article)
+            CONN.execute("UPDATE posts SET excerpt = ? WHERE id = ?", (summary, post_id))
+            CONN.commit()
+        script = f"{row['title'] or ''}। {article}".strip()
+        dest = STORAGE / "article-audio" / f"{post_id}.wav"
+        seconds = synthesize(script, dest)
+        url = f"http://127.0.0.1:{PORT}/media/article-audio/{post_id}.wav?"
+        CONN.execute(
+            "UPDATE posts SET audio_url = ?, audio_status = 'ready' WHERE id = ?",
+            (url, post_id),
+        )
+        CONN.commit()
+        self._send(200, {"audio_url": url, "summary": summary, "seconds": round(seconds)})
+
+    def _rank(self) -> None:
+        self._newsroom()
+        body = self._body()
+        text = str(body.get("text") or "")
+        if len(plain(text)) < 80:
+            raise QueryError("कम्तीमा केही अनुच्छेद लेख्नुहोस्")
+        self._send(200, rank_article(text, str(body.get("title") or "")))
 
     def _password(self) -> None:
         actor = actor_for(self.headers)

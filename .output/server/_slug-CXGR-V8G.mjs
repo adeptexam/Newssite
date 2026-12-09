@@ -9,8 +9,8 @@ import { o as useAuth } from "./_ssr/useAuth-aZMc60ul.mjs";
 import { n as toast } from "./_libs/sonner.mjs";
 import { r as SiteLayout } from "./_ssr/SiteLayout-BcYVXOrM.mjs";
 import { t as CategoryStory } from "./_ssr/CategoryStory-CkL37t4a.mjs";
-import { t as PromoSlot } from "./_ssr/PromoSlot-DXcff20Q.mjs";
 import { n as RecentBox, t as PopularBox } from "./_ssr/RecentBox-DJ6G6m97.mjs";
+import { t as PromoSlot } from "./_ssr/PromoSlot-DXcff20Q.mjs";
 import { t as EmptyNewsroom } from "./_ssr/EmptyNewsroom-jyY8DzID.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/_slug-CXGR-V8G.js
 var import_jsx_runtime = require_jsx_runtime();
