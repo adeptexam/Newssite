@@ -23,6 +23,11 @@ dist-ssr
 *.sln
 *.sw?
 
+# Local newsroom database and uploaded media
+data/
+__pycache__/
+*.pyc
+
 # Environment files (never commit real secrets)
 .env
 .env.*

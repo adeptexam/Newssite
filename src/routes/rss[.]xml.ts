@@ -5,8 +5,8 @@ export const Route = createFileRoute("/rss.xml")({
   server: {
     handlers: {
       GET: async () => {
-        const base = process.env["SUPABASE_URL"] ?? process.env["VITE_SUPABASE_URL"];
-        const res = await fetch(`${base}/functions/v1/feeds?type=rss`);
+        const base = process.env["LOCAL_API_URL"] ?? "http://127.0.0.1:8000";
+        const res = await fetch(`${base}/feeds?type=rss`);
         if (!res.ok) return new Response("Feed unavailable", { status: 502 });
         return new Response(await res.text(), {
           headers: { "Content-Type": "application/rss+xml; charset=utf-8", "Cache-Control": "public, max-age=600" },

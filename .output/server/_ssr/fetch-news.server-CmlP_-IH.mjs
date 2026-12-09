@@ -1,0 +1,181 @@
+import { t as localAdmin } from "./api-DD_daYmD.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/fetch-news.server-CmlP_-IH.js
+/** Nepali feed category labels mapped to our own category slugs. */
+var CATEGORY_MAP = [
+	[/राजनीति|politics/i, "politics"],
+	[/अर्थ|व्यापार|बजार|बैंक|business|economy/i, "business"],
+	[/खेलकुद|खेल|sports/i, "sports"],
+	[/मनोरञ्जन|फिल्म|entertainment/i, "entertainment"],
+	[/विश्व|अन्तर्राष्ट्रिय|world/i, "world"],
+	[/प्रविधि|विज्ञान|technology|tech/i, "technology"],
+	[/स्वास्थ्य|health/i, "health"],
+	[/जीवनशैली|lifestyle|फिचर/i, "lifestyle"],
+	[/विचार|ब्लग|opinion/i, "opinion"],
+	[/राष्ट्रिय|समाज|समाचार|national/i, "national"]
+];
+function decode(raw) {
+	return (raw ?? "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#0?39;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
+}
+function tag(block, name) {
+	const m = block.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, "i"));
+	return m ? decode(m[1]) : "";
+}
+function attr(block, name, key) {
+	const m = block.match(new RegExp(`<${name}[^>]*\\b${key}=["']([^"']+)["']`, "i"));
+	return m ? decode(m[1]) : "";
+}
+function stripHtml(html) {
+	return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+function sanitise(html) {
+	return html.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<iframe[\s\S]*?<\/iframe>/gi, "").replace(/\son\w+=["'][^"']*["']/gi, "");
+}
+function slugFrom(link, title) {
+	const base = ((link.split("?")[0] ?? "").replace(/\/+$/, "").split("/").pop() ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
+	if (base && /[a-z]/.test(base)) return base;
+	let hash = 0;
+	for (const ch of title + link) hash = hash * 31 + ch.charCodeAt(0) >>> 0;
+	return `samachar-${hash.toString(36)}`;
+}
+function imageFrom(block) {
+	return tag(block, "image") || attr(block, "media:content", "url") || attr(block, "media:thumbnail", "url") || attr(block, "enclosure", "url") || (tag(block, "content:encoded").match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] ?? null);
+}
+function pickCategory(block, fallback, slugToId) {
+	const labels = [...block.matchAll(/<category(?:\s[^>]*)?>([\s\S]*?)<\/category>/gi)].map((m) => decode(m[1]));
+	for (const label of labels) for (const [re, slug] of CATEGORY_MAP) if (re.test(label)) {
+		const id = slugToId.get(slug);
+		if (id) return id;
+	}
+	return fallback ?? slugToId.get("national") ?? null;
+}
+/** Canonical link used for duplicate checks: no tracking query, no trailing slash, https. */
+function canonicalLink(link) {
+	try {
+		const u = new URL(link.trim());
+		u.hash = "";
+		for (const k of [...u.searchParams.keys()]) if (/^utm_|^fbclid$|^gclid$/i.test(k)) u.searchParams.delete(k);
+		u.protocol = "https:";
+		return u.toString().replace(/\/+$/, "");
+	} catch {
+		return link.trim();
+	}
+}
+/**
+* Imports every active feed. Safe to run repeatedly: stories already stored (same link or slug) are skipped,
+* a unique index on source_url blocks races, and existing stories are never updated or deleted.
+*/
+async function importFeeds(supabase) {
+	const { data: sources, error: srcErr } = await supabase.from("news_sources").select("id,name,feed_url,category_id,is_active").eq("is_active", true);
+	if (srcErr) throw srcErr;
+	const { data: cats } = await supabase.from("categories").select("id,slug");
+	const slugToId = new Map((cats ?? []).map((c) => [c.slug, c.id]));
+	const { data: owner } = await supabase.from("user_roles").select("user_id").eq("role", "superadmin").order("created_at").limit(1).maybeSingle();
+	const ownerId = owner?.user_id ?? null;
+	const { data: prof } = ownerId ? await supabase.from("profiles").select("full_name").eq("id", ownerId).maybeSingle() : { data: null };
+	const ownerName = prof?.full_name || "RONB Update";
+	let inserted = 0, skippedAll = 0;
+	const report = [];
+	for (const source of sources ?? []) {
+		let found = 0, added = 0, skipped = 0, status = "ok";
+		try {
+			const res = await fetch(source.feed_url, {
+				headers: { "User-Agent": "Mozilla/5.0 (compatible; RONBNewsBot/1.0)" },
+				signal: AbortSignal.timeout(2e4)
+			});
+			if (!res.ok) throw new Error(`HTTP ${res.status}`);
+			const items = [...(await res.text()).matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)].map((m) => m[1] ?? "");
+			found = items.length;
+			const rows = items.slice(0, 25).flatMap((block) => {
+				const title = stripHtml(tag(block, "title"));
+				const raw = tag(block, "link") || tag(block, "guid");
+				if (!title || !raw) return [];
+				const link = canonicalLink(raw);
+				const contentHtml = sanitise(tag(block, "content:encoded") || tag(block, "description"));
+				const excerpt = stripHtml(tag(block, "description") || contentHtml).slice(0, 280);
+				const pub = tag(block, "pubDate");
+				const publishedAt = pub && !isNaN(Date.parse(pub)) ? new Date(pub).toISOString() : (/* @__PURE__ */ new Date()).toISOString();
+				return [{
+					title: title.slice(0, 300),
+					slug: slugFrom(link, title),
+					excerpt,
+					content: contentHtml || `<p>${excerpt}</p>`,
+					image_url: imageFrom(block),
+					category_id: pickCategory(block, source.category_id, slugToId),
+					author_id: ownerId,
+					author_name: ownerName,
+					status: "published",
+					is_sample: false,
+					published_at: publishedAt,
+					source_name: source.name,
+					source_url: link
+				}];
+			});
+			const seen = /* @__PURE__ */ new Set();
+			const unique = rows.filter((r) => !seen.has(r.source_url) && !seen.has(r.slug) && seen.add(r.source_url) && seen.add(r.slug));
+			skipped += rows.length - unique.length;
+			if (unique.length) {
+				const links = unique.flatMap((r) => [r.source_url, r.source_url + "/"]);
+				const [{ data: byLink }, { data: bySlug }] = await Promise.all([supabase.from("posts").select("source_url").in("source_url", links), supabase.from("posts").select("slug").in("slug", unique.map((r) => r.slug))]);
+				const haveLink = new Set((byLink ?? []).map((r) => r.source_url.replace(/\/+$/, "")));
+				const haveSlug = new Set((bySlug ?? []).map((r) => r.slug));
+				for (const row of unique) {
+					if (haveLink.has(row.source_url) || haveSlug.has(row.slug)) {
+						skipped++;
+						continue;
+					}
+					const { error } = await supabase.from("posts").insert(row);
+					if (error) if (error.code === "23505") skipped++;
+					else status = `partial: ${error.message}`;
+					else {
+						added++;
+						inserted++;
+					}
+				}
+			}
+		} catch (e) {
+			status = `error: ${e instanceof Error ? e.message : String(e)}`;
+		}
+		skippedAll += skipped;
+		await supabase.from("news_sources").update({
+			last_fetched_at: (/* @__PURE__ */ new Date()).toISOString(),
+			last_status: status
+		}).eq("id", source.id);
+		report.push({
+			source: source.name,
+			found,
+			added,
+			skipped,
+			status
+		});
+	}
+	return {
+		inserted,
+		skipped: skippedAll,
+		report
+	};
+}
+/** Manual "Refresh now" from the newsroom: staff only. */
+async function handle(req) {
+	const json = (b, status = 200) => new Response(JSON.stringify(b), {
+		status,
+		headers: { "Content-Type": "application/json" }
+	});
+	const supabase = localAdmin();
+	const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
+	const { data: me } = await supabase.auth.getUser(token);
+	if (!me?.user) return json({ error: "Sign in required." }, 401);
+	const { data: staff } = await supabase.rpc("is_staff", { _user_id: me.user.id });
+	if (!staff) return json({ error: "You don't have permission to import news." }, 403);
+	try {
+		return json(await importFeeds(supabase));
+	} catch (e) {
+		const ref = crypto.randomUUID();
+		console.error(ref, e instanceof Error ? e.message : "error");
+		return json({
+			error: "News couldn't be imported.",
+			ref
+		}, 500);
+	}
+}
+//#endregion
+export { canonicalLink, handle, importFeeds };

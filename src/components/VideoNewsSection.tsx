@@ -22,7 +22,7 @@ const useVideoPosts = () =>
         .eq("status", "published").not("video_url", "is", null).neq("video_url", "")
         .order("published_at", { ascending: false }).limit(4);
       if (error) throw error;
-      return (data ?? []) as VideoPost[];
+      return (data ?? []) as unknown as VideoPost[];
     },
     staleTime: 60_000,
   });

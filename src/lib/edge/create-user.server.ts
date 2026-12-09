@@ -1,5 +1,4 @@
-import { env } from "./env";
-import { createClient } from "@supabase/supabase-js";
+import { localAdmin } from "@/integrations/local/api";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -14,9 +13,8 @@ const ADMIN_ASSIGNABLE = ["editor", "writer", "reporter", "user"];
 export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   try {
-    const url = env("SUPABASE_URL")!;
     const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
-    const admin = createClient(url, env("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const admin = localAdmin();
 
     const { data: me } = await admin.auth.getUser(token);
     if (!me?.user) return json({ error: "साइन इन आवश्यक छ" }, 401);

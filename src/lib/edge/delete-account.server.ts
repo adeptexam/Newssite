@@ -1,5 +1,4 @@
-import { env } from "./env";
-import { createClient } from "@supabase/supabase-js";
+import { localAdmin } from "@/integrations/local/api";
 const corsHeaders: Record<string, string> = {};
 
 const json = (body: unknown, status = 200) =>
@@ -9,7 +8,7 @@ const json = (body: unknown, status = 200) =>
 export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "अमान्य अनुरोध" }, 405);
-  const admin = createClient(env("SUPABASE_URL")!, env("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const admin = localAdmin();
   try {
     const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
     const { data: me } = await admin.auth.getUser(token);

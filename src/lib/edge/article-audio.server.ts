@@ -1,5 +1,5 @@
 import { env } from "./env";
-import { createClient } from "@supabase/supabase-js";
+import { localAdmin, localUser, type LocalClient } from "@/integrations/local/api";
 const corsHeaders: Record<string, string> = {};
 
 const GATEWAY = "https://ai.gateway.lovable.dev/v1";
@@ -93,10 +93,8 @@ function wav(pcm: Uint8Array, rate = 24000) {
 }
 
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Admin = ReturnType<typeof createClient<any>>;
 /** Writes a missing summary and the read-aloud audio for one post. Shared by the editor button and the scheduled-publish job. */
-export async function generateArticleExtras(admin: Admin, key: string, postId: string) {
+export async function generateArticleExtras(admin: LocalClient, key: string, postId: string) {
   const { data: post, error } = await admin.from("posts").select("id,title,excerpt,content").eq("id", postId).maybeSingle();
   if (error || !post) return null;
   await admin.from("posts").update({ audio_status: "processing" }).eq("id", postId);
@@ -133,13 +131,10 @@ export async function generateArticleExtras(admin: Admin, key: string, postId: s
 
 export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  const url = env("SUPABASE_URL")!;
-  const admin = createClient(url, env("SUPABASE_SERVICE_ROLE_KEY")!);
+  const admin = localAdmin();
   let postId = "";
   try {
-    const sb = createClient(url, env("SUPABASE_ANON_KEY")!, {
-      global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
-    });
+    const sb = localUser(req.headers.get("Authorization") ?? "");
     const { data: u } = await sb.auth.getUser();
     if (!u.user) return json({ error: "लगइन आवश्यक छ" }, 401);
     const [{ data: staff }, { data: writer }] = await Promise.all([

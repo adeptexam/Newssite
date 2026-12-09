@@ -12,7 +12,7 @@ export function AppearanceProvider({children,content}:{children:ReactNode;conten
  const {data}=useQuery({queryKey:["published-appearance"],queryFn:async()=>{
   const [templates,rules]=await Promise.all([supabase.rpc("published_appearance"),supabase.from("appearance_rules").select("*").eq("active",true)]);
   if(templates.error||rules.error)throw templates.error??rules.error;
-  return {templates:(templates.data??[]).flatMap(t=>{const parsed=appearanceConfigSchema.safeParse(t.config);return parsed.success?[{id:t.id,kind:t.kind,config:parsed.data}]:[];}),rules:(rules.data??[]) as unknown as AppearanceRule[]};
+  return {templates:(templates.data??[]).flatMap((t: {id?: string; kind?: string; config?: unknown})=>{const parsed=appearanceConfigSchema.safeParse(t.config);return parsed.success&&t.id&&t.kind?[{id:t.id,kind:t.kind,config:parsed.data}]:[];}),rules:(rules.data??[]) as unknown as AppearanceRule[]};
  },staleTime:60000});
  const [preview,setPreview]=useState<{kind:"header"|"footer";config:AppearanceConfig}|null>(null);
  const {isAdmin}=useAuth();
