@@ -3,7 +3,7 @@ import { ChevronRight, Play } from "lucide-react";
 import { Link } from "@/lib/router-compat";
 import NewsCard from "./NewsCard";
 import { Link as RLink } from "@/lib/router-compat";
-import { FALLBACK_IMAGE, timeAgoNp, toNepaliDigits, totalViews, type Post } from "@/lib/news";
+import { storyImage, timeAgoNp, toNepaliDigits, totalViews, type Post } from "@/lib/news";
 
 export type SectionLayout =
   | "grid" | "list" | "mixed" | "overlay" | "magazine" | "numbered" | "carousel" | "spotlight" | "timeline"
@@ -66,7 +66,7 @@ const TabbedNews = ({ posts }: { posts: Post[] }) => {
 const VideoTile = ({ post, big = false }: { post: Post; big?: boolean | undefined }) => (
   <article className="group">
     <RLink to={`/post/${post.slug}`} className="relative block aspect-video overflow-hidden rounded-md bg-muted shadow-card">
-      <img src={post.image_url || FALLBACK_IMAGE} alt={post.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+      <img src={storyImage(post)} alt={post.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
       <div className="absolute inset-0" style={{ background: "var(--gradient-overlay)" }} />
       <span className={`absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-lg transition-transform group-hover:scale-110 ${big ? "h-16 w-16" : "h-10 w-10"}`}>
         <Play className={`${big ? "h-7 w-7" : "h-4 w-4"} translate-x-[1px] fill-current`} />
@@ -84,7 +84,7 @@ const VideoTile = ({ post, big = false }: { post: Post; big?: boolean | undefine
 const OverlayTile = ({ post, big = false }: { post: Post; big?: boolean | undefined }) => (
   <article className={`group relative overflow-hidden rounded-md shadow-card ${big ? "min-h-[260px] sm:min-h-[380px] h-full" : "min-h-[180px] h-full"}`}>
     <RLink to={`/post/${post.slug}`} className="block h-full">
-      <img src={post.image_url || FALLBACK_IMAGE} alt={post.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+      <img src={storyImage(post)} alt={post.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
       <div className="absolute inset-0" style={{ background: "var(--gradient-overlay)" }} />
       <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
         <h3 className={`ok-card-title text-primary-foreground line-clamp-3 ${big ? "text-lg sm:text-2xl" : "text-base"}`}>{post.title}</h3>
@@ -196,7 +196,7 @@ const CategorySection = ({ title, href, posts, variant = "grid", columns = 3 }: 
         <div className="space-y-6">
           <article className="group grid overflow-hidden rounded-md border border-border bg-card shadow-card md:grid-cols-2">
             <RLink to={`/post/${lead.slug}`} className="block aspect-[16/10] overflow-hidden md:aspect-auto md:min-h-[300px]">
-              <img src={lead.image_url || FALLBACK_IMAGE} alt={lead.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              <img src={storyImage(lead)} alt={lead.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
             </RLink>
             <div className="flex flex-col justify-center p-5 sm:p-7">
               <h3 className="ok-card-title text-xl text-nav-ink transition-colors group-hover:text-nav-brand sm:text-2xl"><RLink to={`/post/${lead.slug}`}>{lead.title}</RLink></h3>
@@ -218,7 +218,7 @@ const CategorySection = ({ title, href, posts, variant = "grid", columns = 3 }: 
               <p className="text-[12px] font-semibold text-accent">{timeAgoNp(p.published_at ?? p.created_at)}</p>
               <div className="mt-1 flex gap-3">
                 <h3 className="ok-card-title min-w-0 flex-1 text-[15px] text-nav-ink line-clamp-2 transition-colors group-hover:text-nav-brand sm:text-base"><RLink to={`/post/${p.slug}`}>{p.title}</RLink></h3>
-                <img src={p.image_url || FALLBACK_IMAGE} alt="" loading="lazy" className="h-14 w-20 shrink-0 rounded-sm object-cover sm:h-16 sm:w-24" />
+                <img src={storyImage(p)} alt="" loading="lazy" className="h-14 w-20 shrink-0 rounded-sm object-cover sm:h-16 sm:w-24" />
               </div>
             </li>
           ))}
@@ -252,7 +252,7 @@ const CategorySection = ({ title, href, posts, variant = "grid", columns = 3 }: 
           {posts.slice(0, 6).map((p) => (
             <li key={p.id} className="group flex gap-4 py-4 first:pt-0 last:pb-0">
               <RLink to={`/post/${p.slug}`} className="block aspect-[4/3] w-28 shrink-0 overflow-hidden rounded-md bg-muted sm:w-48">
-                <img src={p.image_url || FALLBACK_IMAGE} alt={p.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                <img src={storyImage(p)} alt={p.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
               </RLink>
               <div className="min-w-0 flex-1">
                 <p className="text-[12px] font-semibold text-accent">{p.categories?.name_np ? `${p.categories.name_np} · ` : ""}<span className="font-normal text-muted-foreground">{when(p)}</span></p>
@@ -269,7 +269,7 @@ const CategorySection = ({ title, href, posts, variant = "grid", columns = 3 }: 
           {posts.slice(0, 2).map((p, i) => (
             <article key={p.id} className="group grid items-center gap-5 overflow-hidden rounded-md border border-border bg-card shadow-card md:grid-cols-2">
               <RLink to={`/post/${p.slug}`} className={`block aspect-[16/10] overflow-hidden ${i % 2 ? "md:order-2" : ""}`}>
-                <img src={p.image_url || FALLBACK_IMAGE} alt={p.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                <img src={storyImage(p)} alt={p.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
               </RLink>
               <div className="px-5 pb-6 md:px-7 md:py-6">
                 {p.categories?.name_np && <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">{p.categories.name_np}</span>}
@@ -286,7 +286,7 @@ const CategorySection = ({ title, href, posts, variant = "grid", columns = 3 }: 
         <div className="space-y-5">
           <article className="group relative overflow-hidden rounded-md shadow-card">
             <RLink to={`/post/${lead.slug}`} className="block min-h-[320px] sm:min-h-[440px]">
-              <img src={lead.image_url || FALLBACK_IMAGE} alt={lead.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              <img src={storyImage(lead)} alt={lead.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
               <div className="absolute inset-0" style={{ background: "var(--gradient-overlay)" }} />
               <div className="absolute inset-x-0 bottom-0 max-w-3xl p-5 sm:p-8">
                 {lead.categories?.name_np && <span className="rounded-sm bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground">{lead.categories.name_np}</span>}

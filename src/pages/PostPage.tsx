@@ -24,11 +24,12 @@ import { usePost, usePublishedPosts } from "@/hooks/useNews";
 import { useComments } from "@/hooks/useComments";
 import { useReadTracking } from "@/hooks/useReadTracking";
 import { useAuthorName } from "@/hooks/useAuthorName";
+import { categoryPhotography } from "@/lib/categoryPhotography";
 import { BRAND } from "@/lib/brand";
 import { newsArticleSchema, setCanonical, setJsonLd } from "@/lib/seo";
 import CorrectionsNotice from "@/components/post/CorrectionsNotice";
 import {
-  FALLBACK_IMAGE, authorRole, displayAuthor, readingTimeNp, timeAgoNp, toNepaliDigits, totalViews,
+  authorRole, displayAuthor, readingTimeNp, storyImage, timeAgoNp, toNepaliDigits, totalViews,
 } from "@/lib/news";
 
 const PostPage = () => {
@@ -75,7 +76,7 @@ const PostPage = () => {
     document.querySelector('meta[property="og:title"]')?.setAttribute("content", document.title);
     document.querySelector('meta[property="og:description"]')?.setAttribute("content", post.excerpt?.slice(0, 155) || BRAND.description);
     document.querySelector('meta[property="og:type"]')?.setAttribute("content", "article");
-    const img = post.image_url || FALLBACK_IMAGE;
+    const img = storyImage(post);
     let ogImg = document.querySelector('meta[property="og:image"]');
     if (!ogImg) { ogImg = document.createElement("meta"); ogImg.setAttribute("property", "og:image"); document.head.appendChild(ogImg); }
     ogImg.setAttribute("content", img);
@@ -115,7 +116,7 @@ const PostPage = () => {
   useEffect(() => {
     if (!post) return;
     setJsonLd(newsArticleSchema({
-      title: post.title, slug: post.slug, excerpt: post.excerpt, image: post.image_url || FALLBACK_IMAGE,
+      title: post.title, slug: post.slug, excerpt: post.excerpt, image: storyImage(post),
       publishedAt: post.published_at, updatedAt: post.updated_at, author, authorId: post.author_id,
       category: post.categories ? { name_np: post.categories.name_np, slug: post.categories.slug } : null,
       publisherName: BRAND.name, publisherLogo: BRAND.logo,
@@ -212,18 +213,20 @@ const PostPage = () => {
 
               {post.video_url ? (
                 <figure className="mt-6 overflow-hidden rounded-md">
-                  <StoryVideo url={post.video_url} poster={post.image_url} title={post.title} />
+                  <StoryVideo url={post.video_url} poster={storyImage(post)} title={post.title} />
                 </figure>
               ) : (
               <figure className="mt-6">
                 <img
-                  src={post.image_url || FALLBACK_IMAGE}
-                  alt={post.title}
+                  src={storyImage(post)}
+                  alt={categoryPhotography(post)?.alt || post.title}
                   loading="eager"
                   className="aspect-[16/9] w-full rounded-md object-cover"
                 />
                 <figcaption className="mt-2 text-center text-xs text-muted-foreground">
-                  {post.categories?.name_np ? `${post.categories.name_np} · ` : ""}{post.image_url ? post.source_name ? `स्रोत : ${post.source_name}` : "" : `${BRAND.name} · प्रतीकात्मक चित्र`}
+                  {categoryPhotography(post)?.credit
+                    ? `फाइल तस्बिर · ${categoryPhotography(post)?.credit}`
+                    : `${post.categories?.name_np ? `${post.categories.name_np} · ` : ""}${post.source_name ? `स्रोत : ${post.source_name}` : post.image_url ? "" : `${BRAND.name} · प्रतीकात्मक चित्र`}`}
                 </figcaption>
               </figure>
               )}

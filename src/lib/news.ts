@@ -1,3 +1,4 @@
+import { categoryPhotography } from "./categoryPhotography";
 import { BRAND } from "./brand";
 
 export type PostStatus = "draft" | "published" | "scheduled";
@@ -116,3 +117,8 @@ export function totalViews(post: { total_views?: number | null | undefined }): n
 }
 
 export const FALLBACK_IMAGE = BRAND.featuredImage;
+
+/** Demo placeholders become credited Nepal file photos; original uploads stay untouched. */
+export function storyImage(post: Parameters<typeof categoryPhotography>[0]): string {
+  return categoryPhotography(post)?.url || post.image_url || FALLBACK_IMAGE;
+}

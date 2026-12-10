@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAdminPosts } from "@/hooks/useNews";
 import { useAuth } from "@/hooks/useAuth";
 import { useAllCategories } from "@/hooks/useNews";
-import { totalViews } from "@/lib/news";
+import { storyImage, totalViews } from "@/lib/news";
 import { confirmDialog } from "@/components/ConfirmDialog";
 
 const PAGE = 25;
@@ -206,7 +206,7 @@ const AdminPosts = () => {
                   <td className="px-4 py-3 tabular-nums text-muted-foreground">{page * PAGE + i + 1}</td>
                   <td className="max-w-[420px] px-3 py-3">
                     <div className="flex items-center gap-3">
-                      {post.image_url ? <img src={post.image_url} alt="" loading="lazy" className="h-10 w-14 shrink-0 rounded-sm object-cover" /> : <span className="h-10 w-14 shrink-0 rounded-sm bg-muted" />}
+                      <img src={storyImage(post)} alt="" loading="lazy" className="h-10 w-14 shrink-0 rounded-sm object-cover" />
                       <div className="min-w-0">
                         <Link to={`/admin/posts/${post.id}`} className="line-clamp-2 font-semibold leading-snug text-foreground hover:text-accent">{post.title}</Link>
                       </div>
