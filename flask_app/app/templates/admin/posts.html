@@ -3,6 +3,8 @@
 <form class="mb-4 flex flex-wrap gap-2" method="get">
   <input name="q" value="{{ q }}" placeholder="Search title" class="rounded-lg border border-border bg-card px-3 py-2 text-sm">
   <select name="status" class="rounded-lg border border-border bg-card px-3 py-2 text-sm"><option value="">All</option>{% for s in ['draft','review','scheduled','published'] %}<option value="{{ s }}" {{ 'selected' if status == s }}>{{ s }}</option>{% endfor %}</select>
+  <select name="source" class="rounded-lg border border-border bg-card px-3 py-2 text-sm"><option value="">Any source</option>{% for s in sources %}<option value="{{ s }}" {{ 'selected' if source == s }}>{{ s }}</option>{% endfor %}</select>
+  <select name="older" class="rounded-lg border border-border bg-card px-3 py-2 text-sm"><option value="">Any age</option>{% for d in [7,30,90] %}<option value="{{ d }}" {{ 'selected' if older == d }}>Older than {{ d }} days</option>{% endfor %}</select>
   <button class="rounded-lg bg-secondary px-3 py-2 text-sm font-semibold">Filter</button>
 </form>
 <p class="mb-3 text-sm text-muted-foreground">{{ total }} stories</p>

@@ -2,7 +2,7 @@
 
 This directory is a Python Flask port of the React + Vite newsroom. The React app in the repository root is unchanged and remains the reference implementation.
 
-The workspace checkout is the source of truth. The uploaded zip (`newsify-your-spot-main`, dated 2026-11-24) is an older snapshot of the same project: it is missing `PromoSlot` / `usePromoSlots` and its `useAds.ts` is the pre-split module. Public stories were copied from the live Supabase project named in that zip (publishable key only) into `data/snapshot.json.gz` so the Flask site can run without the hosted database.
+The 2026-12-09 export of the React newsroom is the design and feature source. Public stories were copied from that project's published catalogue into `data/snapshot.json.gz`. No secrets from its `.env` are stored here.
 
 ## Run
 
@@ -23,17 +23,32 @@ Environment variables (see `.env.example`):
 | --- | --- |
 | `SECRET_KEY` | Session signing key |
 | `DATABASE_URL` | SQLAlchemy URL. Defaults to SQLite in `instance/news.db` |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Seeded superadmin |
+| `SUPERADMIN_EMAIL` / `SUPERADMIN_PASSWORD` | Superadmin. Defaults to `ADMIN_EMAIL` / `ADMIN_PASSWORD` (`newsroom@ronbupdate.local` / `Newsroom!2026`) |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Admin. Default `admin@ronbupdate.local` / `Admin!2026` |
+| `EDITOR_EMAIL` / `EDITOR_PASSWORD` | Editor. Default `editor@ronbupdate.local` / `Editor!2026` |
+| `WRITER_EMAIL` / `WRITER_PASSWORD` | Writer. Default `writer@ronbupdate.local` / `Writer!2026` |
+| `REPORTER_EMAIL` / `REPORTER_PASSWORD` | Reporter. Default `reporter@ronbupdate.local` / `Reporter!2026` |
+| `READER_EMAIL` / `READER_PASSWORD` | Reader. Default `reader@ronbupdate.local` / `Reader!2026` |
+| `DESK_EMAIL` / `DESK_PASSWORD` | Custom `desk` role. Default `desk@ronbupdate.local` / `Desk!2026` |
 | `NEWS_IMPORT_TOKEN` | `x-job-token` for `POST /api/public/import-news` |
 | `SCHEDULED_EXTRAS_TOKEN` | `x-job-token` for `POST /api/public/scheduled-extras` |
 | `AUTH_AUTO_CONFIRM` | `1` (default) marks new accounts confirmed so the desk can sign in without an email provider |
 | `SEED_ON_START` | `1` loads the snapshot when the database is empty |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional. Without them the Google button reports the same failure the React app shows off-platform |
 
-Seeded accounts after the first boot:
+Seeded accounts (override any of them with the variables above):
 
-- `newsroom@ronbupdate.local` / `Newsroom!2026` — superadmin (override with env)
-- `reader@ronbupdate.local` / `Reader!2026` — reader
+| Role | Email | Password |
+| --- | --- | --- |
+| superadmin | `newsroom@ronbupdate.local` | `Newsroom!2026` |
+| admin | `admin@ronbupdate.local` | `Admin!2026` |
+| editor | `editor@ronbupdate.local` | `Editor!2026` |
+| writer | `writer@ronbupdate.local` | `Writer!2026` |
+| reporter | `reporter@ronbupdate.local` | `Reporter!2026` |
+| reader | `reader@ronbupdate.local` | `Reader!2026` |
+| desk (custom) | `desk@ronbupdate.local` | `Desk!2026` |
+
+`/press` is the press kit. `/admin/old-drafts` redirects into All Posts filtered to drafts. Story audio is queued at `/admin/audio` and synthesized on this machine. Generated article comments are labelled samples and are not stored as reader comments.
 
 ## Tests
 

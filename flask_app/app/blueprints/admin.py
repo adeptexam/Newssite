@@ -61,11 +61,11 @@ NAV = [
     ]),
     ("Content", [
         ("/admin/posts", "All Posts", "file", False),
-        ("/admin/old-drafts", "Old Drafts", "file", False),
         ("/admin/categories", "Categories", "file", False),
         ("/admin/comments", "Comments", "message", False),
         ("/admin/media", "Media Library", "images", False),
         ("/admin/web-stories", "Web Stories", "images", False),
+        ("/profile", "My Author Profile", "user", False),
     ]),
     ("Monetization", [
         ("/admin/ads", "Ads", "megaphone", False),
@@ -77,6 +77,8 @@ NAV = [
         ("/admin/homepage", "Homepage Sections", "layout", False),
         ("/admin/pages", "Pages", "file", False),
         ("/admin/settings", "Settings", "settings", False),
+        ("/admin/sources", "News Sources", "globe", False),
+        ("/admin/audio", "Story Audio", "radio", False),
         ("/admin/import-export", "Import & Export", "share", False),
         ("/admin/audit", "Activity Log", "history", False),
     ]),
@@ -209,10 +211,18 @@ def posts():
         query = query.filter_by(status=status)
     if q:
         query = query.filter(Post.title.ilike(f"%{q}%"))
+    source = (request.args.get("source") or "").strip()
+    older = request.args.get("older", type=int) or 0
+    if source:
+        query = query.filter(Post.source_name == source)
+    if older in {7, 30, 90}:
+        cutoff = datetime.now(timezone.utc) - timedelta(days=older)
+        query = query.filter(Post.updated_at < cutoff)
     page = max(1, request.args.get("page", 1, type=int))
     total = query.count()
     rows = query.order_by(Post.updated_at.desc()).offset((page - 1) * 20).limit(20).all()
-    return render_template("admin/posts.html", title="Posts", rows=rows, page=page, pages=max(1, (total + 19) // 20), status=status, q=q, total=total)
+    sources = [row[0] for row in db.session.query(Post.source_name).filter(Post.source_name.isnot(None)).distinct().limit(40)]
+    return render_template("admin/posts.html", title="Posts", rows=rows, page=page, pages=max(1, (total + 19) // 20), status=status, q=q, total=total, sources=sources, source=source, older=older)
 
 
 @admin_bp.route("/posts/new", methods=["GET", "POST"])
@@ -245,6 +255,15 @@ def editor(post_id=None):
         post.is_featured = request.form.get("is_featured") == "1"
         post.source_name = (request.form.get("source_name") or "").strip() or None
         post.source_url = (request.form.get("source_url") or "").strip() or None
+        attachments = []
+        for line in (request.form.get("attachments") or "").splitlines():
+            if "|" not in line:
+                continue
+            name, url = line.split("|", 1)
+            url = url.strip()
+            if url.startswith("http://") or url.startswith("https://"):
+                attachments.append({"name": name.strip()[:120] or url.rsplit("/", 1)[-1][:80], "url": url[:500], "type": url.rsplit(".", 1)[-1][:8].lower()})
+        post.attachments = attachments[:10]
         keywords = [k.strip() for k in (request.form.get("seo_keywords") or "").split(",") if k.strip()]
         post.seo_keywords = keywords
         status = _apply_status(post, request.form.get("status") or "draft")
@@ -286,14 +305,7 @@ def delete_post(post_id):
 
 @admin_bp.route("/old-drafts")
 def old_drafts():
-    if not g.user.is_admin:
-        abort(403)
-    cutoff = datetime.now(timezone.utc) - timedelta(days=30)
-    page = max(1, request.args.get("page", 1, type=int))
-    query = Post.query.filter(Post.status == "draft", Post.updated_at < cutoff)
-    total = query.count()
-    rows = query.order_by(Post.updated_at).offset((page - 1) * 20).limit(20).all()
-    return render_template("admin/old_drafts.html", title="Old Drafts", rows=rows, page=page, pages=max(1, (total + 19) // 20), total=total)
+    return redirect(url_for("admin.posts", status="draft"))
 
 
 @admin_bp.post("/old-drafts/delete")
@@ -809,3 +821,79 @@ def audit_log():
         abort(403)
     rows = AuditLog.query.order_by(AuditLog.created_at.desc()).limit(200).all()
     return render_template("admin/audit.html", title="Activity Log", rows=rows)
+
+
+@admin_bp.route("/sources", methods=["GET", "POST"])
+def sources():
+    if not g.user.is_admin:
+        abort(403)
+    if request.method == "POST":
+        action = request.form.get("action") or "save"
+        row = db.session.get(NewsSource, request.form.get("id", type=int)) if request.form.get("id") else None
+        if action == "delete" and row:
+            audit("source.delete", row.name)
+            db.session.delete(row)
+            db.session.commit()
+            return redirect(url_for("admin.sources"))
+        if action == "test" and row:
+            from ..blueprints.api import probe_feed
+
+            found, error = probe_feed(row.url)
+            row.last_checked_at = datetime.now(timezone.utc)
+            row.last_result = error or f"{found} items in the feed"
+            db.session.commit()
+            flash(row.last_result, "ok" if not error else "err")
+            return redirect(url_for("admin.sources"))
+        if not row:
+            row = NewsSource(name="Source", url="https://example.com/rss")
+            db.session.add(row)
+        row.name = (request.form.get("name") or row.name).strip()[:200]
+        row.url = (request.form.get("url") or row.url).strip()
+        row.site_url = (request.form.get("site_url") or "").strip() or None
+        mode = request.form.get("image_mode") or "keep"
+        row.image_mode = mode if mode in {"keep", "ai", "default"} else "keep"
+        row.category_id = request.form.get("category_id") or None
+        row.is_active = request.form.get("is_active") == "1"
+        audit("source.save", row.name, row.image_mode)
+        db.session.commit()
+        flash("Source saved.", "ok")
+        return redirect(url_for("admin.sources"))
+    return render_template(
+        "admin/sources.html",
+        title="News Sources",
+        rows=NewsSource.query.order_by(NewsSource.name).all(),
+        categories=Category.query.order_by(Category.sort_order).all(),
+    )
+
+
+@admin_bp.route("/audio", methods=["GET", "POST"])
+def audio():
+    if not g.user.is_admin:
+        abort(403)
+    from ..models import AiKey, StoryAudio
+    from ..services.speech import process_audio_queue
+
+    if request.method == "POST":
+        action = request.form.get("action")
+        if action == "queue":
+            missing = Post.query.filter(Post.status == "published", (Post.audio_url.is_(None)) | (Post.audio_url == "")).limit(25).all()
+            for post in missing:
+                if not StoryAudio.query.filter_by(post_id=post.id).first():
+                    db.session.add(StoryAudio(post_id=post.id, status="queued"))
+            db.session.commit()
+            flash(f"Queued {len(missing)} stories.", "ok")
+        elif action == "run":
+            done = process_audio_queue(limit=5)
+            flash(f"Synthesized {done} stories with the offline voice.", "ok")
+        elif action == "key":
+            secret = (request.form.get("secret") or "").strip()
+            if len(secret) < 8:
+                flash("Enter the full key. It is stored for this server only and never shown again.", "err")
+            else:
+                db.session.add(AiKey(provider=(request.form.get("provider") or "offline")[:40], label=(request.form.get("label") or "")[:80], secret=secret, last4=secret[-4:]))
+                db.session.commit()
+                flash("Key saved. Only the last four characters stay visible.", "ok")
+        return redirect(url_for("admin.audio"))
+    jobs = StoryAudio.query.order_by(StoryAudio.updated_at.desc()).limit(40).all()
+    keys = [{"id": k.id, "provider": k.provider, "label": k.label, "last4": k.last4} for k in AiKey.query.order_by(AiKey.created_at.desc()).all()]
+    return render_template("admin/audio.html", title="Story Audio", jobs=jobs, keys=keys)

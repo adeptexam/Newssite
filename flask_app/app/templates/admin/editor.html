@@ -39,6 +39,8 @@
     <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_featured" value="1" {{ 'checked' if post and post.is_featured }}> Featured</label>
     <label class="block text-xs font-bold">Source<input name="source_name" value="{{ post.source_name if post else '' }}" class="mt-1 w-full rounded-lg border px-2 py-2 text-sm"></label>
     <label class="block text-xs font-bold">Source URL<input name="source_url" value="{{ post.source_url if post else '' }}" class="mt-1 w-full rounded-lg border px-2 py-2 text-sm"></label>
+    <label class="block text-xs font-bold">Attachments (name|https://… one per line)<textarea name="attachments" class="mt-1 min-h-16 w-full rounded-lg border px-2 py-2 text-xs">{% if post and post.attachments %}{% for a in post.attachments %}{{ a.name }}|{{ a.url }}
+{% endfor %}{% endif %}</textarea></label>
     <label class="block text-xs font-bold">Public correction<textarea name="correction" class="mt-1 w-full rounded-lg border px-2 py-2 text-sm"></textarea></label>
     <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="correction_public" value="1" checked> Show correction to readers</label>
     <button class="w-full rounded-lg bg-primary py-2.5 font-bold text-primary-foreground">Save</button>

@@ -196,7 +196,7 @@ relative inline-flex h-12 shrink-0 items-center whitespace-nowrap border-b-[3px]
         <a href="{{ url_for('public.latest') }}" class="inline-flex h-11 items-center gap-2 rounded-full bg-nav-muted px-4 text-base font-semibold text-nav-brand hover:bg-nav-brand hover:text-nav-canvas">{{ icon('sparkles', 'h-4 w-4 animate-sparkle') }} नवीनतम</a>
       </div>
       <nav aria-label="सबै समाचार श्रेणी" class="grid gap-x-8 gap-y-1 lg:grid-cols-3">
-        {% for item in nav_items %}
+        {% for item in directory %}
         <div>
           <a href="{{ item.url }}" class="group flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 font-noto text-xl font-semibold text-nav-ink hover:bg-nav-muted hover:text-nav-brand lg:text-[19px]">
             <span class="h-5 w-1 shrink-0 rounded-full bg-nav-brand/30"></span><span class="flex-1">{{ item.label }}</span>

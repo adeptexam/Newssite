@@ -40,31 +40,31 @@ def _load_snapshot(path: str):
 
 
 def ensure_staff(app):
-    email = app.config["ADMIN_EMAIL"].lower()
-    if not User.query.filter(db.func.lower(User.email) == email).first():
-        db.session.add(
-            User(
-                id=str(uuid.uuid4()),
-                email=email,
-                password_hash=hash_password(app.config["ADMIN_PASSWORD"]),
-                full_name=app.config["ADMIN_NAME"],
-                role="superadmin",
-                is_active=True,
-                email_confirmed=True,
-            )
-        )
-    if not User.query.filter_by(email="reader@ronbupdate.local").first():
-        db.session.add(
-            User(
-                id=str(uuid.uuid4()),
-                email="reader@ronbupdate.local",
-                password_hash=hash_password("Reader!2026"),
-                full_name="पाठक",
-                role="user",
-                is_active=True,
-                email_confirmed=True,
-            )
-        )
+    import os
+
+    accounts = [
+        (os.environ.get("SUPERADMIN_EMAIL", app.config["ADMIN_EMAIL"]), os.environ.get("SUPERADMIN_PASSWORD", app.config["ADMIN_PASSWORD"]), os.environ.get("SUPERADMIN_NAME", app.config["ADMIN_NAME"]), "superadmin"),
+        (os.environ.get("ADMIN_EMAIL", "admin@ronbupdate.local"), os.environ.get("ADMIN_PASSWORD", "Admin!2026"), "Admin", "admin"),
+        (os.environ.get("EDITOR_EMAIL", "editor@ronbupdate.local"), os.environ.get("EDITOR_PASSWORD", "Editor!2026"), "Editor", "editor"),
+        (os.environ.get("WRITER_EMAIL", "writer@ronbupdate.local"), os.environ.get("WRITER_PASSWORD", "Writer!2026"), "Writer", "writer"),
+        (os.environ.get("REPORTER_EMAIL", "reporter@ronbupdate.local"), os.environ.get("REPORTER_PASSWORD", "Reporter!2026"), "Reporter", "reporter"),
+        (os.environ.get("READER_EMAIL", "reader@ronbupdate.local"), os.environ.get("READER_PASSWORD", "Reader!2026"), "पाठक", "user"),
+    ]
+    # The historical superadmin address stays valid when SUPERADMIN_EMAIL is unset.
+    if accounts[0][0].lower() == "newsroom@ronbupdate.local":
+        accounts[0] = ("newsroom@ronbupdate.local", accounts[0][1], accounts[0][2], "superadmin")
+    for email, password, name, role in accounts:
+        email = email.lower()
+        if User.query.filter(db.func.lower(User.email) == email).first():
+            continue
+        db.session.add(User(id=str(uuid.uuid4()), email=email, password_hash=hash_password(password), full_name=name, role=role, is_active=True, email_confirmed=True, bio=f"{name} — {role}"))
+    from .models import CustomRole
+
+    if not CustomRole.query.filter_by(name="desk").first():
+        db.session.add(CustomRole(name="desk", permissions=["posts.view", "comments.view", "analytics.view"]))
+        desk_email = os.environ.get("DESK_EMAIL", "desk@ronbupdate.local").lower()
+        if not User.query.filter(db.func.lower(User.email) == desk_email).first():
+            db.session.add(User(id=str(uuid.uuid4()), email=desk_email, password_hash=hash_password(os.environ.get("DESK_PASSWORD", "Desk!2026")), full_name="Desk", role="desk", is_active=True, email_confirmed=True))
     for name, token in (
         ("news_import", app.config["NEWS_IMPORT_TOKEN"]),
         ("scheduled_extras", app.config["SCHEDULED_EXTRAS_TOKEN"]),
@@ -298,14 +298,5 @@ def seed_minimal(app):
         HomepageSection(id="sec-1", category_id="cat-pol", layout_type="grid", post_limit=8, sort_order=0, is_active=True)
     )
     db.session.commit()
-    reporter = User(
-        id="reporter-1",
-        email="reporter@ronbupdate.local",
-        password_hash=hash_password("Reporter!2026"),
-        full_name="रिपोर्टर",
-        role="reporter",
-        is_active=True,
-        email_confirmed=True,
-    )
-    db.session.add(reporter)
+    db.session.add(User(id="reporter-1", email="reporter-drafts@ronbupdate.local", password_hash=hash_password("Reporter!2026"), full_name="रिपोर्टर", role="reporter", is_active=True, email_confirmed=True))
     ensure_staff(app)
