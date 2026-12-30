@@ -57,7 +57,7 @@ async function summarize(key: string, text: string): Promise<string> {
   if (!res.ok) throw await gatewayError(res);
   const data = await res.json();
   await trackAi("builtin:summary", usageTokens(data));
-  const out = (data.output ?? []).flatMap((o: any) => o.content ?? []).find((c: any) => c.type === "output_text")?.text ?? "";
+  const out = (data.output ?? []).flatMap((o: { content?: Array<{ type?: string; text?: string }> }) => o.content ?? []).find((c: { type?: string; text?: string }) => c.type === "output_text")?.text ?? "";
   return String(JSON.parse(out).summary ?? "").slice(0, 400);
 }
 

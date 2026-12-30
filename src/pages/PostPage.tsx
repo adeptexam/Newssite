@@ -16,7 +16,7 @@ import KeyPoints, { buildKeyPoints } from "@/components/post/KeyPoints";
 import CommentsSection from "@/components/post/CommentsSection";
 import ReadingProgress from "@/components/post/ReadingProgress";
 import ReactionBar from "@/components/post/ReactionBar";
-import AdSlot from "@/components/ads/AdSlot";
+import AdSlot from "@/components/PromoSlot";
 import WebStoriesSection from "@/components/WebStoriesSection";
 import MissedStories from "@/components/post/MissedStories";
 import ArticleToolbar from "@/components/post/ArticleToolbar";

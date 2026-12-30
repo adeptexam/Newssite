@@ -33,7 +33,7 @@ const StaticPage = ({ slug, custom = false }: { slug: string; custom?: boolean |
     const previous = Object.keys(tags).map((key) => ({ key, el: document.head.querySelector(`meta[property="${key}"],meta[name="${key}"]`), content: document.head.querySelector(`meta[property="${key}"],meta[name="${key}"]`)?.getAttribute("content") }));
     Object.entries(tags).forEach(([key, value]) => { let el = document.head.querySelector(`meta[property="${key}"],meta[name="${key}"]`); if (!el) { el = document.createElement("meta"); el.setAttribute(key.startsWith("og:") ? "property" : "name", key); document.head.append(el); } el.setAttribute("content", value); });
     return () => previous.forEach(({ key, el, content }) => { const current = document.head.querySelector(`meta[property="${key}"],meta[name="${key}"]`); if (el) current?.setAttribute("content", content || ""); else current?.remove(); });
-  }, [title, description, slug, data?.featured_image]);
+  }, [title, description, slug, custom, data?.featured_image]);
 
   if (custom && !isLoading && !data) return <NotFound />;
 

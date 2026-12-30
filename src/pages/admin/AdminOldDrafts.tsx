@@ -129,7 +129,7 @@ const AdminOldDrafts = ({ embedded = false }: { embedded?: boolean }) => {
               {rows.map((r) => (
                 <tr key={r.id} className={sel.has(r.id) ? "bg-accent-soft/60" : "hover:bg-secondary/50"}>
                   <td className="pl-4 py-3"><input type="checkbox" checked={sel.has(r.id)} aria-label={`Select ${r.title}`} className="h-4 w-4 accent-accent"
-                    onChange={() => setSel((s) => { const n = new Set(s); n.has(r.id) ? n.delete(r.id) : n.add(r.id); return n; })} /></td>
+                    onChange={() => setSel((s) => { const n = new Set(s); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })} /></td>
                   <td className="max-w-[420px] px-3 py-3 font-semibold text-foreground"><span className="line-clamp-2">{r.title}</span></td>
                   <td className="px-3 py-3 text-muted-foreground">{r.is_sample ? "Sample" : r.source_name ?? "—"}</td>
                   <td className="px-3 py-3 text-muted-foreground">{r.categories?.name_np ?? "—"}</td>

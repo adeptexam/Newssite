@@ -56,11 +56,13 @@ const AdminCategories = () => {
   const countFor = (id: string) => counts[id] ?? 0;
 
   // On small screens bring the form into view; on desktop it is sticky beside the list.
+  const draftId = draft?.id ?? null;
+  const hasDraft = draft !== null;
   useEffect(() => {
-    if (draft && window.innerWidth < 1024) {
+    if (hasDraft && window.innerWidth < 1024) {
       formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-  }, [draft?.id, draft === null]);
+  }, [draftId, hasDraft]);
 
   const openEdit = (c: Category) =>
     setDraft({

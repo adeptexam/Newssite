@@ -27,6 +27,7 @@ const xmlEscape = (s: string) =>
 /** CDATA cannot contain "]]>", so split it across sections. */
 export const cdata = (s: string) => `<![CDATA[${(s ?? "").replace(/]]>/g, "]]]]><![CDATA[>")}]]>`;
 // Strip characters that are illegal in XML 1.0.
+// eslint-disable-next-line no-control-regex
 const clean = (s: string | null | undefined) => (s ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
 
 const pad = (n: number) => String(n).padStart(2, "0");

@@ -27,3 +27,12 @@ dist-ssr
 .env
 .env.*
 !.env.example
+backend/.env
+
+# Build, Python cache, and automatic backup files
+.output
+__pycache__/
+*.py[cod]
+.pytest_cache/
+backend/backups/*.db
+backend/backups/*.db.tmp

@@ -1,14 +1,17 @@
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import Header from "./Header";
 import Footer from "./Footer";
 import BackToTop from "./BackToTop";
 import HotTopics from "./HotTopics";
 import BreakingNewsTicker from "./BreakingNewsTicker";
-import FloatingAds from "./ads/FloatingAds";
 import { usePublishedPosts } from "@/hooks/useNews";
 
-import { useSlotAds } from "@/hooks/useAds";
+import { useSlotAds } from "@/hooks/usePromoSlots";
 import { useSiteSettings } from "@/hooks/useSettings";
+
+const FloatingAds = lazy(() =>
+  import("./ads/FloatingAds").catch(() => ({ default: () => null })),
+);
 
 const SiteLayout = ({ children }: { children: ReactNode }) => {
   const { data: posts = [], isLoading } = usePublishedPosts();
@@ -25,7 +28,9 @@ const SiteLayout = ({ children }: { children: ReactNode }) => {
       <BreakingNewsTicker posts={breaking} loading={isLoading} />
       <div className="min-h-[100svh] flex-1">{children}</div>
       <Footer />
-      <FloatingAds />
+      <Suspense fallback={null}>
+        <FloatingAds />
+      </Suspense>
       <BackToTop />
     </div>
   );

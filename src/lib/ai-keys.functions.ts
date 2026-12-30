@@ -21,7 +21,7 @@ export const listAiKeys = createServerFn({ method: "POST" }).middleware([require
 
 export const addAiKeys = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((i: { label: string; keys: string; provider?: string }) => {
-    const keys = String(i?.keys ?? "").split(/[\s,]+/).map((k) => k.trim()).filter((k) => /^[A-Za-z0-9_\-]{20,200}$/.test(k));
+    const keys = String(i?.keys ?? "").split(/[\s,]+/).map((k) => k.trim()).filter((k) => /^[A-Za-z0-9_-]{20,200}$/.test(k));
     if (!keys.length) throw new Error("Paste at least one valid key");
     if (keys.length > 50) throw new Error("Add at most 50 keys at once");
     const provider = ["gemini", "openai", "openrouter"].includes(String(i?.provider)) ? String(i.provider) : "gemini";

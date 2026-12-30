@@ -18,6 +18,9 @@ const BrandMetadata = () => {
   const { pathname } = useLocation();
   const brand = useBrand();
   const { data: s = {} } = useSiteSettings();
+  const gscVerification = s["gsc_verification"];
+  const gaEnabled = s["ga_enabled"];
+  const gaId = s["ga_id"];
 
   useEffect(() => {
     headTag('link[rel="icon"]', () => Object.assign(document.createElement("link"), { rel: "icon" })).setAttribute("href", brand.favicon);
@@ -26,7 +29,7 @@ const BrandMetadata = () => {
   // Google Search Console ownership tag.
   useEffect(() => {
     // Never remove or reuse the tag the page head renders itself: React owns it, and removing it crashed the page.
-    const code = s["gsc_verification"]?.trim();
+    const code = gscVerification?.trim();
     const own = document.head.querySelector('meta[name="google-site-verification"][data-brand-meta]');
     if (!code) return void own?.remove();
     const value = code.replace(/.*content=["']?([^"'\s>]+).*/i, "$1");
@@ -38,12 +41,12 @@ const BrandMetadata = () => {
       return m;
     });
     tag.setAttribute("content", value);
-  }, [s["gsc_verification"]]);
+  }, [gscVerification]);
 
   // Google Analytics 4.
   useEffect(() => {
-    const id = s["ga_id"]?.trim();
-    if (s["ga_enabled"] !== "true" || !/^G-[A-Z0-9]+$/i.test(id ?? "") || document.getElementById("ga4-src")) return;
+    const id = gaId?.trim();
+    if (gaEnabled !== "true" || !/^G-[A-Z0-9]+$/i.test(id ?? "") || document.getElementById("ga4-src")) return;
     const src = document.createElement("script");
     src.id = "ga4-src";
     src.async = true;
@@ -51,19 +54,20 @@ const BrandMetadata = () => {
     document.head.appendChild(src);
     const w = window as unknown as { dataLayer: unknown[]; gtag: (...a: unknown[]) => void };
     w.dataLayer = w.dataLayer || [];
+    // eslint-disable-next-line prefer-rest-params
     w.gtag = function gtag() { w.dataLayer.push(arguments); };
     w.gtag("js", new Date());
     w.gtag("config", id);
-  }, [s["ga_enabled"], s["ga_id"]]);
+  }, [gaEnabled, gaId]);
 
   // Report in-app page changes to Analytics.
   useEffect(() => {
     const w = window as unknown as { gtag?: ((...a: unknown[]) => void) | undefined };
-    if (s["ga_enabled"] === "true" && w.gtag) w.gtag("event", "page_view", { page_path: pathname });
-  }, [pathname, s["ga_enabled"]]);
+    if (gaEnabled === "true" && w.gtag) w.gtag("event", "page_view", { page_path: pathname });
+  }, [pathname, gaEnabled]);
 
   useEffect(() => {
-    if (s["ga_enabled"] !== "true") return;
+    if (gaEnabled !== "true") return;
     let active = true;
     void import("web-vitals").then(({ onCLS, onINP, onLCP }) => {
       const report = (metric: { name: string; value: number; id: string; rating: string }) => {
@@ -74,7 +78,7 @@ const BrandMetadata = () => {
       onCLS(report); onINP(report); onLCP(report);
     });
     return () => { active = false; };
-  }, [s["ga_enabled"]]);
+  }, [gaEnabled]);
 
   return null;
 };

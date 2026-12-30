@@ -7,7 +7,7 @@ import PopularBox from "@/components/post/PopularBox";
 import RecentBox from "@/components/post/RecentBox";
 import { ArrowRight } from "lucide-react";
 import { toNepaliDigits } from "@/lib/news";
-import AdSlot from "@/components/ads/AdSlot";
+import AdSlot from "@/components/PromoSlot";
 import FollowCategoryButton from "@/components/FollowCategoryButton";
 import EmptyNewsroom from "@/components/EmptyNewsroom";
 import { CATEGORY_PAGE_SIZE, useAllCategories, usePostsByCategory } from "@/hooks/useNews";

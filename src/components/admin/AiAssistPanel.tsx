@@ -33,7 +33,7 @@ const AiAssistPanel = ({ content, onHeadline, onSummary, onKeywords, onPaste }: 
     setBusy(false);
     if (error || data?.error) {
       let msg = data?.error;
-      try { msg = msg ?? (await (error as any)?.context?.json())?.error; } catch { /* ignore */ }
+      try { msg = msg ?? (await (error as { context?: { json?: () => Promise<{ error?: string }> } })?.context?.json?.())?.error; } catch { /* ignore */ }
       { toast.error(msg ?? "Unable to generate AI suggestions."); return; }
     }
     setRes(data as Result);

@@ -8,13 +8,14 @@ import VideoNewsSection from "@/components/VideoNewsSection";
 import WebStoriesSection from "@/components/WebStoriesSection";
 import ProvinceNews from "@/components/ProvinceNews";
 import EmptyNewsroom from "@/components/EmptyNewsroom";
-import AdSlot from "@/components/ads/AdSlot";
+import AdSlot from "@/components/PromoSlot";
+import { Button } from "@/components/ui/button";
 import MoreCategoryNews from "@/components/MoreCategoryNews";
 import { useCategories, usePublishedPosts, useRootCategoryId } from "@/hooks/useNews";
 import { orderGroups, useHomepageSections } from "@/hooks/useHomepageSections";
 
 const Index = () => {
-  const { data: posts = [], isLoading } = usePublishedPosts();
+  const { data: posts = [], isLoading, isError, refetch } = usePublishedPosts();
   const { data: categories = [] } = useCategories();
   const rootIdOf = useRootCategoryId();
 
@@ -46,9 +47,16 @@ const Index = () => {
           <HomeSkeleton />
         )}
 
-        {!isLoading && posts.length === 0 && <EmptyNewsroom />}
+        {isError && (
+          <div role="alert" className="py-12 text-center">
+            <p className="mb-4 text-nav-ink">समाचार लोड हुन सकेन।</p>
+            <Button variant="outline" onClick={() => refetch()}>फेरि प्रयास गर्नुहोस्</Button>
+          </div>
+        )}
 
-        {!isLoading && posts.length > 0 && (
+        {!isLoading && !isError && posts.length === 0 && <EmptyNewsroom />}
+
+        {!isLoading && !isError && posts.length > 0 && (
           <div className="min-w-0">
               <MainNewsSection posts={featured} />
               <AdSlot slot="home_top" className="my-6" />

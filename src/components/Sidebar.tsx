@@ -2,7 +2,7 @@ import type { Post } from "@/lib/news";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import PopularBox from "@/components/post/PopularBox";
 import RecentBox from "@/components/post/RecentBox";
-import AdSlot from "@/components/ads/AdSlot";
+import AdSlot from "@/components/PromoSlot";
 
 // Calendar and category widgets were removed: the header already shows the date and categories.
 const Sidebar = (_props: { trending?: Post[] | undefined }) => {

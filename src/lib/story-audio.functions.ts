@@ -24,7 +24,8 @@ export const getStoryAudioDashboard = createServerFn({ method: "POST" }).middlew
 export const queueStoryAudioFn = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((i: { mode?: string; ids?: string[] }) => {
     const ids = Array.isArray(i?.ids) ? i.ids.filter(isId).slice(0, 50) : [];
-    const mode = i?.mode === "top" || i?.mode === "next" || i?.mode === "run" ? i.mode : null;
+    const mode: "top" | "next" | "run" | null =
+      i?.mode === "top" || i?.mode === "next" || i?.mode === "run" ? i.mode : null;
     if (!mode && !ids.length) throw new Error("Nothing to queue");
     return { mode, ids };
   })
@@ -32,7 +33,11 @@ export const queueStoryAudioFn = createServerFn({ method: "POST" }).middleware([
     const db = await assertAdmin(context as unknown as Ctx);
     const { queueStoryAudio, startStoryAudio } = await import("./edge/elevenlabs-audio.server");
     const added = data.mode === "run" ? 0
-      : await queueStoryAudio(db, data.mode ? { mode: data.mode } : { ids: data.ids }, (context as unknown as Ctx).userId);
+      : await queueStoryAudio(
+          db,
+          data.mode === "top" || data.mode === "next" ? { mode: data.mode } : { ids: data.ids },
+          (context as unknown as Ctx).userId,
+        );
     const started = await startStoryAudio(db, 3);
     return { added, started };
   });

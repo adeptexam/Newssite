@@ -98,7 +98,7 @@ const AdminPosts = () => {
   const [busy, setBusy] = useState(false);
   const pageRows = visible.slice(page * PAGE, page * PAGE + PAGE);
   const allVisibleSelected = visible.length > 0 && visible.every((p) => selected.has(p.id));
-  const toggleOne = (id: string) => setSelected((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleOne = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const toggleAll = () => setSelected(allVisibleSelected ? new Set() : new Set(visible.map((p) => p.id)));
   // Only act on selected posts that match the current filters, so hidden selections are never changed.
   const chosen = visible.filter((p) => selected.has(p.id));

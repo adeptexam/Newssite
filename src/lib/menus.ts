@@ -39,6 +39,7 @@ export function parseMenus(raw: string | null | undefined, draft = false): SiteM
 
 /** Only same-site paths and http(s) links are allowed, so menus can't inject script URLs. */
 export const isSafeMenuUrl = (url: string) => {
+  // eslint-disable-next-line no-control-regex
   if (/\s|[\\\u0000-\u001f]/.test(url)) return false;
   if (url.startsWith("/")) return !url.startsWith("//");
   try { const parsed = new URL(url); return ["http:", "https:"].includes(parsed.protocol) && !!parsed.hostname && !parsed.username && !parsed.password; } catch { return false; }
