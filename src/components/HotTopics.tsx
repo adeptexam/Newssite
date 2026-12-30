@@ -14,20 +14,24 @@ const HotTopics = () => {
           <TrendingUp className="h-4 w-4 text-nav-brand" />
           Trending Now
         </span>
-        <div className="flex min-w-0 flex-1 items-center gap-3 overflow-x-auto py-1 scrollbar-hide sm:py-2">
-        {posts.map((post, i) => (
+        <div className="group/marquee min-w-0 flex-1 overflow-hidden py-1 sm:py-2">
+        <div className="flex w-max animate-[trending-marquee_60s_linear_infinite] items-center gap-3 group-hover/marquee:[animation-play-state:paused] group-focus-within/marquee:[animation-play-state:paused] motion-reduce:animate-none">
+        {[...posts, ...posts].map((post, j) => { const i = j % posts.length; return (
           <Link
-            key={post.id}
+            key={`${post.id}-${j}`}
+            aria-hidden={j >= posts.length || undefined}
+            tabIndex={j >= posts.length ? -1 : undefined}
             to={`/post/${post.slug}`}
             title={post.title}
-            className="group inline-flex max-w-[260px] shrink-0 items-center gap-2 border-r border-nav-border pr-3 text-sm font-medium text-nav-ink/80 transition-colors last:border-0 hover:text-nav-brand"
+            className="group inline-flex max-w-[260px] shrink-0 items-center gap-2 border-r border-nav-border pr-3 text-sm font-medium text-nav-ink/80 transition-colors hover:text-nav-brand"
           >
             <span className="grid h-6 min-w-6 place-items-center rounded-sm bg-nav-muted px-1 text-xs font-bold text-nav-brand transition-colors group-hover:bg-nav-brand group-hover:text-nav-paper">
               {toNepaliDigits(i + 1)}
             </span>
             <span className="truncate">{post.title}</span>
           </Link>
-        ))}
+        ); })}
+        </div>
         </div>
       </div>
     </div>

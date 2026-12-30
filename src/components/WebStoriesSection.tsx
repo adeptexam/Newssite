@@ -102,6 +102,8 @@ export function WebStoryViewer({ stories, open, setOpen }: { stories: Pick<WebSt
 const WebStoriesSection = () => {
   const { data: stories = [] } = useWebStories();
   const [open, setOpen] = useState<number | null>(null);
+  const row = useRef<HTMLDivElement>(null);
+  const scroll = (d: number) => row.current?.scrollBy({ left: d * row.current.clientWidth * 0.8, behavior: "smooth" });
   if (!stories.length) return null;
 
   return (
@@ -109,7 +111,7 @@ const WebStoriesSection = () => {
       <div className="container mx-auto">
         {/* Section Header */}
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-extrabold text-foreground flex items-center gap-3">
+          <h2 className="font-noto text-4xl font-bold leading-none text-accent flex items-center gap-3">
             <span className="w-1.5 h-8 bg-accent rounded-full"></span>
             वेबस्टोरिज
             <Sparkles className="h-5 w-5 animate-sparkle text-accent" aria-hidden="true" />
@@ -117,18 +119,21 @@ const WebStoriesSection = () => {
               NEW
             </span>
           </h2>
-          
+          <div className="flex gap-2">
+            <button type="button" onClick={() => scroll(-1)} aria-label="अघिल्लो" className="grid h-9 w-9 place-items-center rounded-full bg-peach text-accent hover:bg-accent hover:text-accent-foreground"><ChevronLeft className="h-5 w-5" /></button>
+            <button type="button" onClick={() => scroll(1)} aria-label="अर्को" className="grid h-9 w-9 place-items-center rounded-full bg-peach text-accent hover:bg-accent hover:text-accent-foreground"><ChevronRight className="h-5 w-5" /></button>
+          </div>
         </div>
 
         {/* Stories Grid - Horizontal Scroll on Mobile */}
-        <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide lg:grid lg:grid-cols-6 lg:overflow-visible">
+        <div ref={row} className="flex snap-x gap-4 overflow-x-auto scroll-smooth pb-4 scrollbar-hide">
           {stories.map((story, index) => (
             <button
               type="button"
               key={story.id}
               onClick={() => setOpen(index)}
               aria-label={`वेबस्टोरी हेर्नुहोस्: ${story.title}`}
-              className="story-card flex-shrink-0 w-[160px] lg:w-auto group text-left"
+              className="story-card group w-[160px] flex-shrink-0 snap-start text-left sm:w-[190px] lg:w-[210px]"
               style={{ animationDelay: `${index * 100}ms` }}
             >
               {/* Story Progress Bars */}
@@ -152,7 +157,7 @@ const WebStoriesSection = () => {
                 </h3>
                 <div className="flex items-center justify-between">
                   <span className="text-white/80 text-xs font-medium">
-                    {story.slides.length} स्लाइड
+                    {story.slides.length} STORIES
                   </span>
                   <span className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm">
                     <Play className="w-3 h-3 text-white fill-white" />

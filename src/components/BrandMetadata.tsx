@@ -13,49 +13,37 @@ function headTag(selector: string, create: () => HTMLElement) {
   return el;
 }
 
-const meta = (attr: "name" | "property", key: string) =>
-  headTag(`meta[${attr}="${key}"]`, () => {
-    const m = document.createElement("meta");
-    m.setAttribute(attr, key);
-    return m;
-  });
-
 /** Applies brand details, favicon, share image and Google services from settings. */
 const BrandMetadata = () => {
   const { pathname } = useLocation();
   const brand = useBrand();
   const { data: s = {} } = useSiteSettings();
-  const gscVerification = s["gsc_verification"];
-  const gaEnabled = s["ga_enabled"];
-  const gaId = s["ga_id"];
-
-  useEffect(() => {
-    if (pathname.startsWith("/post/")) return;
-    const section = pathname.startsWith("/admin") ? "न्यूजरूम" : pathname === "/auth" ? "पाठक खाता" : pathname === "/search" ? "समाचार खोज" : pathname === "/latest" ? "ताजा अपडेट" : "नेपाली समाचार र अपडेट";
-    document.title = `${brand.name} — ${section}`;
-    meta("name", "description").setAttribute("content", brand.description);
-    meta("property", "og:title").setAttribute("content", document.title);
-    meta("property", "og:description").setAttribute("content", brand.description);
-    meta("property", "og:type").setAttribute("content", "website");
-  }, [pathname, brand.name, brand.description]);
 
   useEffect(() => {
     headTag('link[rel="icon"]', () => Object.assign(document.createElement("link"), { rel: "icon" })).setAttribute("href", brand.favicon);
-    if (!pathname.startsWith("/post/")) meta("property", "og:image").setAttribute("content", brand.ogImage);
-  }, [brand.favicon, brand.ogImage, pathname]);
+  }, [brand.favicon]);
 
   // Google Search Console ownership tag.
   useEffect(() => {
-    const code = gscVerification?.trim();
-    const existing = document.head.querySelector('meta[name="google-site-verification"]');
-    if (!code) return void existing?.remove();
-    meta("name", "google-site-verification").setAttribute("content", code.replace(/.*content=["']?([^"'\s>]+).*/i, "$1"));
-  }, [gscVerification]);
+    // Never remove or reuse the tag the page head renders itself: React owns it, and removing it crashed the page.
+    const code = s["gsc_verification"]?.trim();
+    const own = document.head.querySelector('meta[name="google-site-verification"][data-brand-meta]');
+    if (!code) return void own?.remove();
+    const value = code.replace(/.*content=["']?([^"'\s>]+).*/i, "$1");
+    if (document.head.querySelector(`meta[name="google-site-verification"][content="${CSS.escape(value)}"]`)) return;
+    const tag = own ?? headTag('meta[name="google-site-verification"][data-brand-meta]', () => {
+      const m = document.createElement("meta");
+      m.setAttribute("name", "google-site-verification");
+      m.setAttribute("data-brand-meta", "");
+      return m;
+    });
+    tag.setAttribute("content", value);
+  }, [s["gsc_verification"]]);
 
   // Google Analytics 4.
   useEffect(() => {
-    const id = gaId?.trim();
-    if (gaEnabled !== "true" || !/^G-[A-Z0-9]+$/i.test(id ?? "") || document.getElementById("ga4-src")) return;
+    const id = s["ga_id"]?.trim();
+    if (s["ga_enabled"] !== "true" || !/^G-[A-Z0-9]+$/i.test(id ?? "") || document.getElementById("ga4-src")) return;
     const src = document.createElement("script");
     src.id = "ga4-src";
     src.async = true;
@@ -63,17 +51,30 @@ const BrandMetadata = () => {
     document.head.appendChild(src);
     const w = window as unknown as { dataLayer: unknown[]; gtag: (...a: unknown[]) => void };
     w.dataLayer = w.dataLayer || [];
-    // eslint-disable-next-line prefer-rest-params
     w.gtag = function gtag() { w.dataLayer.push(arguments); };
     w.gtag("js", new Date());
     w.gtag("config", id);
-  }, [gaEnabled, gaId]);
+  }, [s["ga_enabled"], s["ga_id"]]);
 
   // Report in-app page changes to Analytics.
   useEffect(() => {
     const w = window as unknown as { gtag?: ((...a: unknown[]) => void) | undefined };
-    if (gaEnabled === "true" && w.gtag) w.gtag("event", "page_view", { page_path: pathname });
-  }, [pathname, gaEnabled]);
+    if (s["ga_enabled"] === "true" && w.gtag) w.gtag("event", "page_view", { page_path: pathname });
+  }, [pathname, s["ga_enabled"]]);
+
+  useEffect(() => {
+    if (s["ga_enabled"] !== "true") return;
+    let active = true;
+    void import("web-vitals").then(({ onCLS, onINP, onLCP }) => {
+      const report = (metric: { name: string; value: number; id: string; rating: string }) => {
+        if (!active) return;
+        const w = window as unknown as { gtag?: (...args: unknown[]) => void };
+        w.gtag?.("event", "web_vitals", { metric_name: metric.name, metric_value: metric.value, metric_id: metric.id, metric_rating: metric.rating, non_interaction: true });
+      };
+      onCLS(report); onINP(report); onLCP(report);
+    });
+    return () => { active = false; };
+  }, [s["ga_enabled"]]);
 
   return null;
 };

@@ -18,6 +18,7 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as LatestRouteImport } from './routes/latest'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as NewsSitemapDotxmlRouteImport } from './routes/news-sitemap[.]xml'
+import { Route as PressRouteImport } from './routes/press'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -28,9 +29,11 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAdsRouteImport } from './routes/admin/ads'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin/analytics'
+import { Route as AdminAudioRouteImport } from './routes/admin/audio'
 import { Route as AdminAuditRouteImport } from './routes/admin/audit'
 import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
 import { Route as AdminEarningsRouteImport } from './routes/admin/earnings'
+import { Route as AdminHeaderFooterRouteImport } from './routes/admin/header-footer'
 import { Route as AdminHomepageRouteImport } from './routes/admin/homepage'
 import { Route as AdminImportExportRouteImport } from './routes/admin/import-export'
 import { Route as AdminMediaRouteImport } from './routes/admin/media'
@@ -51,6 +54,8 @@ import { Route as AdminPostsIdRouteImport } from './routes/admin/posts/$id'
 import { Route as AdminPostsNewRouteImport } from './routes/admin/posts/new'
 import { Route as ApiPublicImportNewsRouteImport } from './routes/api/public/import-news'
 import { Route as ApiPublicScheduledExtrasRouteImport } from './routes/api/public/scheduled-extras'
+import { Route as ApiPublicStoryAudioRouteImport } from './routes/api/public/story-audio'
+import { Route as ApiPublicStoryAudioBackfillRouteImport } from './routes/api/public/story-audio-backfill'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -95,6 +100,11 @@ const LoginRoute = LoginRouteImport.update({
 const NewsSitemapDotxmlRoute = NewsSitemapDotxmlRouteImport.update({
   id: '/news-sitemap.xml',
   path: '/news-sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PressRoute = PressRouteImport.update({
+  id: '/press',
+  path: '/press',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -147,6 +157,11 @@ const AdminAnalyticsRoute = AdminAnalyticsRouteImport.update({
   path: '/analytics',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAudioRoute = AdminAudioRouteImport.update({
+  id: '/audio',
+  path: '/audio',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminAuditRoute = AdminAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
@@ -160,6 +175,11 @@ const AdminCategoriesRoute = AdminCategoriesRouteImport.update({
 const AdminEarningsRoute = AdminEarningsRouteImport.update({
   id: '/earnings',
   path: '/earnings',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminHeaderFooterRoute = AdminHeaderFooterRouteImport.update({
+  id: '/header-footer',
+  path: '/header-footer',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminHomepageRoute = AdminHomepageRouteImport.update({
@@ -263,6 +283,17 @@ const ApiPublicScheduledExtrasRoute =
     path: '/api/public/scheduled-extras',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicStoryAudioRoute = ApiPublicStoryAudioRouteImport.update({
+  id: '/api/public/story-audio',
+  path: '/api/public/story-audio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicStoryAudioBackfillRoute =
+  ApiPublicStoryAudioBackfillRouteImport.update({
+    id: '/api/public/story-audio-backfill',
+    path: '/api/public/story-audio-backfill',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -274,6 +305,7 @@ export interface FileRoutesByFullPath {
   '/latest': typeof LatestRoute
   '/login': typeof LoginRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
+  '/press': typeof PressRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -283,9 +315,11 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/admin/ads': typeof AdminAdsRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/audio': typeof AdminAudioRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/earnings': typeof AdminEarningsRoute
+  '/admin/header-footer': typeof AdminHeaderFooterRoute
   '/admin/homepage': typeof AdminHomepageRoute
   '/admin/import-export': typeof AdminImportExportRoute
   '/admin/media': typeof AdminMediaRoute
@@ -305,6 +339,8 @@ export interface FileRoutesByFullPath {
   '/admin/posts/new': typeof AdminPostsNewRoute
   '/api/public/import-news': typeof ApiPublicImportNewsRoute
   '/api/public/scheduled-extras': typeof ApiPublicScheduledExtrasRoute
+  '/api/public/story-audio': typeof ApiPublicStoryAudioRoute
+  '/api/public/story-audio-backfill': typeof ApiPublicStoryAudioBackfillRoute
   '/admin/comments/': typeof AdminCommentsIndexRoute
   '/admin/posts/': typeof AdminPostsIndexRoute
 }
@@ -317,6 +353,7 @@ export interface FileRoutesByTo {
   '/latest': typeof LatestRoute
   '/login': typeof LoginRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
+  '/press': typeof PressRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -326,9 +363,11 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/admin/ads': typeof AdminAdsRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/audio': typeof AdminAudioRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/earnings': typeof AdminEarningsRoute
+  '/admin/header-footer': typeof AdminHeaderFooterRoute
   '/admin/homepage': typeof AdminHomepageRoute
   '/admin/import-export': typeof AdminImportExportRoute
   '/admin/media': typeof AdminMediaRoute
@@ -348,6 +387,8 @@ export interface FileRoutesByTo {
   '/admin/posts/new': typeof AdminPostsNewRoute
   '/api/public/import-news': typeof ApiPublicImportNewsRoute
   '/api/public/scheduled-extras': typeof ApiPublicScheduledExtrasRoute
+  '/api/public/story-audio': typeof ApiPublicStoryAudioRoute
+  '/api/public/story-audio-backfill': typeof ApiPublicStoryAudioBackfillRoute
   '/admin/comments': typeof AdminCommentsIndexRoute
   '/admin/posts': typeof AdminPostsIndexRoute
 }
@@ -362,6 +403,7 @@ export interface FileRoutesById {
   '/latest': typeof LatestRoute
   '/login': typeof LoginRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
+  '/press': typeof PressRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -371,9 +413,11 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/admin/ads': typeof AdminAdsRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/audio': typeof AdminAudioRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/earnings': typeof AdminEarningsRoute
+  '/admin/header-footer': typeof AdminHeaderFooterRoute
   '/admin/homepage': typeof AdminHomepageRoute
   '/admin/import-export': typeof AdminImportExportRoute
   '/admin/media': typeof AdminMediaRoute
@@ -393,6 +437,8 @@ export interface FileRoutesById {
   '/admin/posts/new': typeof AdminPostsNewRoute
   '/api/public/import-news': typeof ApiPublicImportNewsRoute
   '/api/public/scheduled-extras': typeof ApiPublicScheduledExtrasRoute
+  '/api/public/story-audio': typeof ApiPublicStoryAudioRoute
+  '/api/public/story-audio-backfill': typeof ApiPublicStoryAudioBackfillRoute
   '/admin/comments/': typeof AdminCommentsIndexRoute
   '/admin/posts/': typeof AdminPostsIndexRoute
 }
@@ -408,6 +454,7 @@ export interface FileRouteTypes {
     | '/latest'
     | '/login'
     | '/news-sitemap.xml'
+    | '/press'
     | '/privacy'
     | '/profile'
     | '/reset-password'
@@ -417,9 +464,11 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/ads'
     | '/admin/analytics'
+    | '/admin/audio'
     | '/admin/audit'
     | '/admin/categories'
     | '/admin/earnings'
+    | '/admin/header-footer'
     | '/admin/homepage'
     | '/admin/import-export'
     | '/admin/media'
@@ -439,6 +488,8 @@ export interface FileRouteTypes {
     | '/admin/posts/new'
     | '/api/public/import-news'
     | '/api/public/scheduled-extras'
+    | '/api/public/story-audio'
+    | '/api/public/story-audio-backfill'
     | '/admin/comments/'
     | '/admin/posts/'
   fileRoutesByTo: FileRoutesByTo
@@ -451,6 +502,7 @@ export interface FileRouteTypes {
     | '/latest'
     | '/login'
     | '/news-sitemap.xml'
+    | '/press'
     | '/privacy'
     | '/profile'
     | '/reset-password'
@@ -460,9 +512,11 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/ads'
     | '/admin/analytics'
+    | '/admin/audio'
     | '/admin/audit'
     | '/admin/categories'
     | '/admin/earnings'
+    | '/admin/header-footer'
     | '/admin/homepage'
     | '/admin/import-export'
     | '/admin/media'
@@ -482,6 +536,8 @@ export interface FileRouteTypes {
     | '/admin/posts/new'
     | '/api/public/import-news'
     | '/api/public/scheduled-extras'
+    | '/api/public/story-audio'
+    | '/api/public/story-audio-backfill'
     | '/admin/comments'
     | '/admin/posts'
   id:
@@ -495,6 +551,7 @@ export interface FileRouteTypes {
     | '/latest'
     | '/login'
     | '/news-sitemap.xml'
+    | '/press'
     | '/privacy'
     | '/profile'
     | '/reset-password'
@@ -504,9 +561,11 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/ads'
     | '/admin/analytics'
+    | '/admin/audio'
     | '/admin/audit'
     | '/admin/categories'
     | '/admin/earnings'
+    | '/admin/header-footer'
     | '/admin/homepage'
     | '/admin/import-export'
     | '/admin/media'
@@ -526,6 +585,8 @@ export interface FileRouteTypes {
     | '/admin/posts/new'
     | '/api/public/import-news'
     | '/api/public/scheduled-extras'
+    | '/api/public/story-audio'
+    | '/api/public/story-audio-backfill'
     | '/admin/comments/'
     | '/admin/posts/'
   fileRoutesById: FileRoutesById
@@ -540,6 +601,7 @@ export interface RootRouteChildren {
   LatestRoute: typeof LatestRoute
   LoginRoute: typeof LoginRoute
   NewsSitemapDotxmlRoute: typeof NewsSitemapDotxmlRoute
+  PressRoute: typeof PressRoute
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -553,6 +615,8 @@ export interface RootRouteChildren {
   PostSlugRoute: typeof PostSlugRoute
   ApiPublicImportNewsRoute: typeof ApiPublicImportNewsRoute
   ApiPublicScheduledExtrasRoute: typeof ApiPublicScheduledExtrasRoute
+  ApiPublicStoryAudioRoute: typeof ApiPublicStoryAudioRoute
+  ApiPublicStoryAudioBackfillRoute: typeof ApiPublicStoryAudioBackfillRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -618,6 +682,13 @@ declare module '@tanstack/react-router' {
       path: '/news-sitemap.xml'
       fullPath: '/news-sitemap.xml'
       preLoaderRoute: typeof NewsSitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/press': {
+      id: '/press'
+      path: '/press'
+      fullPath: '/press'
+      preLoaderRoute: typeof PressRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -690,6 +761,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAnalyticsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/audio': {
+      id: '/admin/audio'
+      path: '/audio'
+      fullPath: '/admin/audio'
+      preLoaderRoute: typeof AdminAudioRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/audit': {
       id: '/admin/audit'
       path: '/audit'
@@ -709,6 +787,13 @@ declare module '@tanstack/react-router' {
       path: '/earnings'
       fullPath: '/admin/earnings'
       preLoaderRoute: typeof AdminEarningsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/header-footer': {
+      id: '/admin/header-footer'
+      path: '/header-footer'
+      fullPath: '/admin/header-footer'
+      preLoaderRoute: typeof AdminHeaderFooterRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/homepage': {
@@ -851,15 +936,31 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicScheduledExtrasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/story-audio': {
+      id: '/api/public/story-audio'
+      path: '/api/public/story-audio'
+      fullPath: '/api/public/story-audio'
+      preLoaderRoute: typeof ApiPublicStoryAudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/story-audio-backfill': {
+      id: '/api/public/story-audio-backfill'
+      path: '/api/public/story-audio-backfill'
+      fullPath: '/api/public/story-audio-backfill'
+      preLoaderRoute: typeof ApiPublicStoryAudioBackfillRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AdminRouteChildren {
   AdminAdsRoute: typeof AdminAdsRoute
   AdminAnalyticsRoute: typeof AdminAnalyticsRoute
+  AdminAudioRoute: typeof AdminAudioRoute
   AdminAuditRoute: typeof AdminAuditRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
   AdminEarningsRoute: typeof AdminEarningsRoute
+  AdminHeaderFooterRoute: typeof AdminHeaderFooterRoute
   AdminHomepageRoute: typeof AdminHomepageRoute
   AdminImportExportRoute: typeof AdminImportExportRoute
   AdminMediaRoute: typeof AdminMediaRoute
@@ -880,9 +981,11 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAdsRoute: AdminAdsRoute,
   AdminAnalyticsRoute: AdminAnalyticsRoute,
+  AdminAudioRoute: AdminAudioRoute,
   AdminAuditRoute: AdminAuditRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
   AdminEarningsRoute: AdminEarningsRoute,
+  AdminHeaderFooterRoute: AdminHeaderFooterRoute,
   AdminHomepageRoute: AdminHomepageRoute,
   AdminImportExportRoute: AdminImportExportRoute,
   AdminMediaRoute: AdminMediaRoute,
@@ -912,6 +1015,7 @@ const rootRouteChildren: RootRouteChildren = {
   LatestRoute: LatestRoute,
   LoginRoute: LoginRoute,
   NewsSitemapDotxmlRoute: NewsSitemapDotxmlRoute,
+  PressRoute: PressRoute,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   ResetPasswordRoute: ResetPasswordRoute,
@@ -925,6 +1029,8 @@ const rootRouteChildren: RootRouteChildren = {
   PostSlugRoute: PostSlugRoute,
   ApiPublicImportNewsRoute: ApiPublicImportNewsRoute,
   ApiPublicScheduledExtrasRoute: ApiPublicScheduledExtrasRoute,
+  ApiPublicStoryAudioRoute: ApiPublicStoryAudioRoute,
+  ApiPublicStoryAudioBackfillRoute: ApiPublicStoryAudioBackfillRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,4 +1,6 @@
 import { confirmDialog } from "@/components/ConfirmDialog";
+import { AdminContentSkeleton } from "@/components/Skeletons";
+import { Button } from "@/components/ui/button";
 import { aiArticleAssist } from "@/lib/ai-article-assist.functions";
 import { articleAudio } from "@/lib/article-audio.functions";
 import { invokeServerFn } from "@/lib/invokeServerFn";
@@ -19,6 +21,12 @@ import EditorialPanel from "@/components/admin/EditorialPanel";
 import VideoField from "@/components/admin/VideoField";
 import FeaturedImageField from "@/components/admin/FeaturedImageField";
 import { HOUSE_AUTHOR } from "@/lib/news";
+import { decodeNewsText } from "@/lib/decodeNewsText";
+import QuickCategoryCreator from "@/components/admin/QuickCategoryCreator";
+import OptimizationHub from "@/components/admin/OptimizationHub";
+import { optimizeArticle } from "@/lib/article-optimization.functions";
+import { useServerFn } from "@tanstack/react-start";
+import { contentFingerprint, readOptimization, optimizationColumns, previousSlugs, topicSlug, publicationSlug, extractiveOptimization, type ArticleOptimization } from "@/lib/articleOptimization";
 
 const slugify = (s: string) =>
   s.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 80) ||
@@ -67,14 +75,43 @@ const AdminPostEditor = () => {
     is_breaking: false,
     is_sample: false,
     manual_views: 0,
+    attachments: [] as Array<{ name: string; url: string; type: string }>,
   });
   const [loading, setLoading] = useState(!isNew);
+  const [optimization, setOptimization] = useState<ArticleOptimization | null>(null);
+  const [optimizationFingerprint, setOptimizationFingerprint] = useState("");
+  const [manualOptimization, setManualOptimization] = useState(false);
+  const [optimizing, setOptimizing] = useState(false);
+  const [optimizationError, setOptimizationError] = useState("");
+  const optimize = useServerFn(optimizeArticle);
+  const buildOptimization = async () => {
+    setOptimizing(true);
+    setOptimizationError("");
+    try {
+      const result = await optimize({ data: { title: form.title, content: form.content, ...(!isNew && id ? { post_id: id } : {}) } });
+      if (!result.data) throw new Error(result.error ?? "Unable to optimize article.");
+      setOptimization(result.data);
+      setOptimizationFingerprint(contentFingerprint(form.title, form.content));
+      setManualOptimization(manualOptimization);
+      if (!slug && result.data.url_slug) setSlug(topicSlug(result.data.url_slug));
+      setForm((f) => ({ ...f, seo_keywords: result.data?.keywords ?? f.seo_keywords }));
+      return result.data;
+    } catch (error) {
+      setOptimizationError(error instanceof Error ? error.message : "AI optimization is unavailable.");
+      throw error;
+    } finally { setOptimizing(false); }
+  };
   const [loadedStatus, setLoadedStatus] = useState("draft");
   const reporterLocked = isReporter && !isNew && loadedStatus !== "draft" && loadedStatus !== "review";
   const [saving, setSaving] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
   const [publishedAt, setPublishedAt] = useState<string | null>(null);
   const [slug, setSlug] = useState("");
+  const [savedSlug, setSavedSlug] = useState("");
+  const [slugEdited, setSlugEdited] = useState(false);
+  const [slugHistory, setSlugHistory] = useState<string[]>([]);
+  const [updatedAt, setUpdatedAt] = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");
   const [realViews, setRealViews] = useState(0);
   const [profileName, setProfileName] = useState("");
   const [postAuthor, setPostAuthor] = useState<{ id: string | null; name: string | null }>({
@@ -101,7 +138,7 @@ const AdminPostEditor = () => {
       if (!id) return;
       const { data, error } = await supabase
         .from("posts")
-        .select("title,excerpt,seo_keywords,content,image_url,video_url,category_id,status,scheduled_at,is_featured,is_breaking,is_sample,total_views,published_at,slug,author_id,author_name")
+        .select("title,excerpt,seo_keywords,content,image_url,video_url,category_id,status,scheduled_at,is_featured,is_breaking,is_sample,total_views,published_at,slug,author_id,author_name,attachments,meta_title,meta_description,optimization_data,optimization_status,updated_at,source_url")
         .eq("id", id)
         .maybeSingle();
       if (error) toast.error(error.message);
@@ -113,6 +150,12 @@ const AdminPostEditor = () => {
         if (row) counts = { views: row.views ?? 0, manual_views: row.manual_views ?? 0 };
       }
       if (data) {
+        const saved = readOptimization(data.optimization_data);
+        setOptimization(saved ? { ...saved, meta_title: data.meta_title ?? saved.meta_title, meta_description: data.meta_description ?? saved.meta_description, keywords: data.seo_keywords } : null);
+        const details = data.optimization_data && typeof data.optimization_data === "object" && !Array.isArray(data.optimization_data) ? data.optimization_data : {};
+        setManualOptimization(details["manual"] === true);
+        setSlugEdited(details["slug_manual"] === true);
+        setOptimizationFingerprint(typeof details["fingerprint"] === "string" ? details["fingerprint"] : "");
         setForm({
           title: data.title ?? "",
           excerpt: data.excerpt ?? "",
@@ -127,11 +170,16 @@ const AdminPostEditor = () => {
           is_breaking: !!data.is_breaking,
           is_sample: !!data.is_sample,
           manual_views: counts.manual_views,
+          attachments: Array.isArray(data.attachments) ? (data.attachments as Array<{ name: string; url: string; type: string }>) : [],
         });
         setRealViews(counts.views);
         setLoadedStatus(data.status ?? "draft");
         setPublishedAt(data.published_at ?? null);
         setSlug(data.slug ?? "");
+        setSavedSlug(data.slug ?? "");
+        setSlugHistory(previousSlugs(data.optimization_data));
+        setUpdatedAt(data.updated_at ?? "");
+        setSourceUrl(data.source_url ?? "");
         setPostAuthor({ id: data.author_id ?? null, name: data.author_name ?? null });
       }
       setLoading(false);
@@ -159,14 +207,22 @@ const AdminPostEditor = () => {
 
   /** Builds the AI summary (when empty) and the listen-to-news audio in the background. */
   const generateAudio = (postId: string) => {
-    toast.info("Generating the AI excerpt and audio…");
+    toast.info("Preparing the excerpt…");
     void invokeServerFn(articleAudio, { post_id: postId }).then(({ data, error }) => {
       if (error || data?.error) {
         toast.error(`Unable to generate audio: ${data?.error ?? error?.message ?? ""}`);
         return;
       }
       if (data?.summary) setForm((f) => (f.excerpt ? f : { ...f, excerpt: data.summary }));
-      toast.success("Post audio generated.");
+      const st = data?.audio_status;
+      toast.success(
+        st === "ready" ? "ElevenLabs audio ready. Readers on every device now hear the saved recording."
+        : st === "budget" ? "Excerpt ready. This month's ElevenLabs allowance is used up, so readers hear the free newsreader."
+        : st === "no-key" ? "Excerpt ready. ElevenLabs isn't connected, so readers hear the free newsreader."
+        : st === "off" ? "Excerpt ready. Story audio is switched off in Story Audio."
+        : st === "failed" ? "Excerpt ready. ElevenLabs couldn't make the audio, so readers hear the free newsreader."
+        : "Excerpt ready.",
+      );
       qc.invalidateQueries({ queryKey: ["posts"] });
     });
   };
@@ -186,11 +242,25 @@ const AdminPostEditor = () => {
     if (status === "scheduled" && new Date(form.scheduled_at).getTime() <= Date.now()) {
       { toast.error("Choose a future publication time."); return; }
     }
+    if (savedSlug && slug !== savedSlug && loadedStatus === "published" && !await confirmDialog("Change this published story's address? The old address will redirect to the new address.", { title: "Change published URL?", confirmLabel: "Change URL" })) return;
     setSaving(true);
+    let prepared = optimization;
+    try {
+      if ((status === "published" || status === "scheduled") && (!prepared || (!manualOptimization && optimizationFingerprint !== contentFingerprint(form.title, form.content)))) prepared = await buildOptimization();
+      if (prepared && !readOptimization(prepared)) throw new Error("Check optimization fields before saving.");
+    } catch (error) { toast.error((error as Error).message); setSaving(false); return; }
+    const nextSlug = publicationSlug(slug.trim(), prepared?.url_slug ?? "", loadedStatus === "published", slugEdited) || `${slugify(form.title)}-${Date.now().toString(36).slice(-4)}`;
+    if (!/^[\p{L}\p{M}\p{N}]+(?:-[\p{L}\p{M}\p{N}]+)*$/u.test(nextSlug) || nextSlug.length > 400) {
+      toast.error("Use words or numbers joined with hyphens for the URL slug."); setSaving(false); return;
+    }
+    const history = [...new Set([...slugHistory, ...(savedSlug && savedSlug !== nextSlug ? [savedSlug] : [])])].filter((s) => s !== nextSlug);
+    const { data: collision, error: collisionError } = await supabase.from("posts").select("id").contains("optimization_data", { previous_slugs: [nextSlug] }).limit(1).maybeSingle();
+    if (collisionError || (collision && collision.id !== id)) { toast.error("This URL is already reserved by another story. Choose another slug."); setSaving(false); return; }
     const payload = {
-      title: form.title.trim(),
+      title: decodeNewsText(form.title.trim()),
       excerpt: form.excerpt.trim() || null,
-      seo_keywords: form.seo_keywords,
+      seo_keywords: prepared?.keywords ?? form.seo_keywords,
+      ...(prepared ? { ...optimizationColumns(prepared, form.title, form.content), optimization_data: { ...prepared, fingerprint: contentFingerprint(form.title, form.content), manual: manualOptimization, slug_manual: slugEdited, previous_slugs: history } } : {}),
       content: sanitizeHtml(form.content).trim(),
       image_url: form.image_url.trim() || null,
       video_url: form.video_url.trim() || null,
@@ -199,6 +269,7 @@ const AdminPostEditor = () => {
       is_featured: form.is_featured,
       is_breaking: form.is_breaking,
       is_sample: form.is_sample,
+      attachments: form.attachments.filter((a) => /^https?:\/\//.test(a.url)),
       ...(isSuperadmin ? { manual_views: form.manual_views } : {}),
       scheduled_at: status === "scheduled" ? new Date(form.scheduled_at).toISOString() : null,
       published_at:
@@ -211,7 +282,7 @@ const AdminPostEditor = () => {
           .from("posts")
           .insert({
             ...payload,
-            slug: `${slugify(form.title)}-${Date.now().toString(36).slice(-4)}`,
+            slug: nextSlug,
             author_id: user?.id ?? null,
             author_name: profileName || HOUSE_AUTHOR,
           })
@@ -225,18 +296,23 @@ const AdminPostEditor = () => {
         if (!id) return;
         const { error } = await supabase
           .from("posts")
-          .update(postAuthor.id ? { ...payload, author_name: byline } : payload)
+          .update({ ...(postAuthor.id ? { ...payload, author_name: byline } : payload), slug: nextSlug })
           .eq("id", id);
         if (error) throw error;
         setPublishedAt(payload.published_at);
         setForm((f) => ({ ...f, status }));
         setLoadedStatus(status);
+        setSlug(nextSlug);
+        setSavedSlug(nextSlug);
+        setSlugHistory(history);
+        setUpdatedAt(new Date().toISOString());
         toast.success("Changes saved.");
         if (status === "published" || status === "scheduled") generateAudio(id);
         qc.invalidateQueries({ queryKey: ["revisions", id] });
       }
       qc.invalidateQueries({ queryKey: ["admin", "posts"] });
       qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["post"] });
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
@@ -255,11 +331,7 @@ const AdminPostEditor = () => {
   };
 
   if (loading) {
-    return (
-      <div className="grid place-items-center py-20">
-        <Loader2 className="w-6 h-6 animate-spin text-accent" />
-      </div>
-    );
+    return <AdminContentSkeleton />;
   }
 
   if (!isNew && !isAdmin && postAuthor.id !== user?.id) {
@@ -332,10 +404,18 @@ const AdminPostEditor = () => {
             onPaste={(html) => setForm((f) => ({ ...f, content: html }))} />
 
           <div className={panel}>
-            <label htmlFor="seo" className={label}>SEO Keywords (comma-separated)</label>
-            <input id="seo" value={form.seo_keywords.join(", ")}
-              onChange={(e) => setForm({ ...form, seo_keywords: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })}
-              className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" />
+            <p className={label}>Attached documents (PDF, Word, Excel)</p>
+            {form.attachments.length === 0 && <p className="text-xs text-muted-foreground">No documents attached.</p>}
+            <ul className="space-y-2">
+              {form.attachments.map((a, i) => (
+                <li key={i} className="flex flex-wrap gap-2">
+                  <input aria-label="Document name" value={a.name} placeholder="Name" onChange={(e) => setForm({ ...form, attachments: form.attachments.map((x, j) => j === i ? { ...x, name: e.target.value } : x) })} className="min-w-[160px] flex-1 rounded-lg border border-input bg-card px-3 py-2 text-sm" />
+                  <input aria-label="Document link" value={a.url} placeholder="https://…/file.pdf" onChange={(e) => { const url = e.target.value; const type = (url.match(/\.(pdf|docx?|xlsx?)(\?|$)/i)?.[1] ?? "pdf").toLowerCase().replace(/x$/, ""); setForm({ ...form, attachments: form.attachments.map((x, j) => j === i ? { ...x, url, type } : x) }); }} className="min-w-[220px] flex-[2] rounded-lg border border-input bg-card px-3 py-2 text-sm" />
+                  <button type="button" onClick={() => setForm({ ...form, attachments: form.attachments.filter((_, j) => j !== i) })} className="rounded-lg px-3 py-2 text-sm text-destructive hover:bg-destructive/10">Remove</button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" onClick={() => setForm({ ...form, attachments: [...form.attachments, { name: "", url: "", type: "pdf" }] })} className="mt-2 rounded-lg border border-border px-3 py-1.5 text-sm font-semibold hover:bg-secondary">+ Add document link</button>
           </div>
 
           <div className={panel}>
@@ -346,6 +426,29 @@ const AdminPostEditor = () => {
               Add images, YouTube videos, quotes and lists.
             </p>
           </div>
+
+          <OptimizationHub value={optimization} manual={manualOptimization} busy={optimizing} disabled={saving || reporterLocked}
+            onSlug={(s) => { setSlug(s); setSlugEdited(true); }} status={form.status} post={{ title: form.title, slug, excerpt: form.excerpt, content: form.content, image_url: form.image_url,
+              author_name: byline, author_id: postAuthor.id, published_at: publishedAt, updated_at: updatedAt, source_url: sourceUrl,
+              seo_keywords: form.seo_keywords, categories: categories.flatMap((x) => [x, ...x.children]).find((x) => x.id === form.category_id) ?? null }}
+            onGenerate={() => { void (async () => {
+              if (manualOptimization && !await confirmDialog("Replace your manual search fields with fresh AI values?", { title: "Regenerate optimization?", confirmLabel: "Regenerate" })) return;
+              await buildOptimization();
+            })().catch((error: Error) => toast.error(error.message)); }}
+            onManual={setManualOptimization} onChange={(value) => { setOptimization(value); setManualOptimization(true); }} />
+          {optimizationError && <div role="alert" className="space-y-3 border-l-2 border-border pl-4 text-sm">
+            <p className="text-destructive">{optimizationError}</p>
+            <p className="text-muted-foreground">You can review metadata extracted from this article instead. This is not AI-generated and does not rewrite the news.</p>
+            <Button type="button" variant="outline" disabled={saving || optimizing || reporterLocked} onClick={() => {
+              const prepared = extractiveOptimization(form.title, form.content);
+              setOptimization(prepared);
+              setOptimizationFingerprint(contentFingerprint(form.title, form.content));
+              setManualOptimization(true);
+              setForm((current) => ({ ...current, seo_keywords: prepared.keywords }));
+              setOptimizationError("");
+              toast.info("Article-based metadata prepared. Review it before publishing.");
+            }}>Use article-based metadata</Button>
+          </div>}
         </div>
 
         {/* ---------- right rail ---------- */}
@@ -430,6 +533,8 @@ const AdminPostEditor = () => {
                 </optgroup>
               ))}
             </select>
+            {can("categories.create") && <QuickCategoryCreator selectedId={form.category_id} disabled={saving || reporterLocked}
+              onCreated={(category_id) => setForm((current) => ({ ...current, category_id }))} />}
           </section>
 
           {!isReporter && !isWriter && <section className={panel}>
@@ -453,7 +558,7 @@ const AdminPostEditor = () => {
 
           <section className={panel}>
             <h2 className={panelTitle}>Featured Image</h2>
-            <FeaturedImageField value={form.image_url} disabled={reporterLocked || saving}
+            <FeaturedImageField aiTitle={form.title} value={form.image_url} disabled={reporterLocked || saving}
               onBusyChange={setImageUploading} onChange={(image_url) => setForm((current) => ({ ...current, image_url }))} />
           </section>
 

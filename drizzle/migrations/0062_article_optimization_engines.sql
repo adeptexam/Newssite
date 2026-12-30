@@ -1,0 +1,4 @@
+ALTER TABLE public.posts ADD COLUMN IF NOT EXISTS meta_title text, ADD COLUMN IF NOT EXISTS meta_description text, ADD COLUMN IF NOT EXISTS optimization_data jsonb NOT NULL DEFAULT '{}'::jsonb, ADD COLUMN IF NOT EXISTS optimization_status text NOT NULL DEFAULT 'pending';
+GRANT SELECT(meta_title,meta_description,optimization_data,optimization_status) ON public.posts TO anon, authenticated;
+GRANT INSERT(meta_title,meta_description,optimization_data,optimization_status), UPDATE(meta_title,meta_description,optimization_data,optimization_status) ON public.posts TO authenticated;
+GRANT ALL ON public.posts TO service_role;

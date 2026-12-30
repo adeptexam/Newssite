@@ -1,12 +1,15 @@
 import { useRef, useState } from "react";
-import { ImagePlus, Images, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { ImagePlus, Images, Loader2, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import { toWebp } from "@/lib/webp";
+import { generateAiPhoto } from "@/lib/ai-photo.functions";
 import { MediaLibraryDialog } from "@/components/editor/MediaDialogs";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
-export default function FeaturedImageField({ value, onChange, disabled = false, onBusyChange }: {
+export default function FeaturedImageField({ value, onChange, disabled = false, onBusyChange, aiTitle }: {
+  aiTitle?: string | undefined;
   value: string;
   onChange: (url: string) => void;
   disabled?: boolean | undefined;
@@ -16,7 +19,8 @@ export default function FeaturedImageField({ value, onChange, disabled = false, 
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [lib, setLib] = useState(false);
-  const upload = async (file?: File | undefined) => {
+  const upload = async (picked?: File | undefined) => {
+    const file = picked ? await toWebp(picked) : picked;
     if (!file || !user || disabled || busy) return;
     if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
       toast.error("Choose a JPG, PNG, WebP or GIF image.");
@@ -47,6 +51,17 @@ export default function FeaturedImageField({ value, onChange, disabled = false, 
       onBusyChange(false);
     }
   };
+  const [aiBusy, setAiBusy] = useState(false);
+  const makeAi = async () => {
+    if (!aiTitle?.trim()) { toast.error("Write the headline first."); return; }
+    setAiBusy(true); onBusyChange(true);
+    try {
+      const r = await generateAiPhoto({ data: { title: aiTitle } });
+      if ("url" in r && r.url) { onChange(r.url); toast.success("AI photo ready. Save Changes to apply it."); }
+      else toast.error(("error" in r && r.error) || "Could not generate the photo.");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Could not generate the photo."); }
+    finally { setAiBusy(false); onBusyChange(false); }
+  };
   return (
     <div className="space-y-3">
       <div className="aspect-[16/9] overflow-hidden rounded-lg border border-border bg-secondary/50 grid place-items-center" aria-busy={busy}>
@@ -66,6 +81,12 @@ export default function FeaturedImageField({ value, onChange, disabled = false, 
           <Trash2 className="h-4 w-4 text-destructive" />
         </Button>}
       </div>
+      {aiTitle !== undefined && (
+        <Button type="button" variant="secondary" size="sm" className="w-full" disabled={disabled || busy || aiBusy} onClick={makeAi}>
+          {aiBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {aiBusy ? "Generating photo… (about 30s)" : "Generate AI Photo from headline"}
+        </Button>
+      )}
       <MediaLibraryDialog open={lib} opts={{ kind: "image", title: "Featured Image", button: "Set Featured Image" }}
         onDone={(r) => { setLib(false); if (r?.[0]) onChange(r[0].url); }} />
       <details>

@@ -127,14 +127,14 @@ const AdminPages = () => {
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-extrabold text-foreground">Pages</h1>
-            <p className="text-sm text-muted-foreground">Create and manage site pages. Add them to menus from Settings → Header, Footer & Menus.</p>
+            <p className="text-sm text-muted-foreground">Create and manage site pages. Add them to menus from Header & Footer.</p>
           </div>
           <Button onClick={() => open("new")}><Plus className="h-4 w-4" /> Add New Page</Button>
         </header>
 
         {canEditFooter && (
           <div className="rounded-lg border border-border bg-secondary/50 p-4 text-sm text-foreground">
-            Social links and the footer copyright line are edited in <a href="/admin/settings" className="font-semibold text-accent underline">Settings → Social Media</a>.
+            Social links and the footer copyright line are edited in <a href="/admin/header-footer" className="font-semibold text-accent underline">Header & Footer → Footer</a>.
           </div>
         )}
 

@@ -1,0 +1,2 @@
+ALTER TABLE public.posts ADD COLUMN IF NOT EXISTS upgrade_attempted_at timestamptz;
+CREATE INDEX IF NOT EXISTS posts_draft_upgrade_idx ON public.posts (created_at DESC) WHERE status = 'draft' AND upgrade_attempted_at IS NULL;

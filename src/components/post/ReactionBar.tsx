@@ -1,25 +1,21 @@
-import { useEffect, useState } from "react";
-import { FEELINGS, useReactToPost, usePostFeelings, type FeelingKey } from "@/hooks/useReactions";
+import { FEELINGS, useReactToPost, usePostFeelings, useMyPostFeeling, type FeelingKey } from "@/hooks/useReactions";
 import { toNepaliDigits } from "@/lib/news";
 import { REACTION_FACES } from "@/components/post/ReactionEmoji";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { canReactToArticle } from "@/lib/readerAccess";
 
 const ReactionBar = ({ postId }: { postId: string }) => {
+  const { user } = useAuth();
   const { data: counts = {} } = usePostFeelings(postId);
-  const react = useReactToPost(postId);
-  const [mine, setMine] = useState<FeelingKey | null>(null);
-
-  useEffect(() => {
-    const saved = localStorage.getItem(`ok:feeling:${postId}`) as FeelingKey | null;
-    setMine(saved);
-  }, [postId]);
+  const react = useReactToPost(postId, user?.id);
+  const { data: mine = null } = useMyPostFeeling(postId, user?.id);
 
   const total = FEELINGS.reduce((sum, f) => sum + (counts[f.key] ?? 0), 0);
 
   const pick = (key: FeelingKey) => {
-    if (mine) return;
+    if (!canReactToArticle() || react.isPending || key === mine) return;
     react.mutate(key);
-    localStorage.setItem(`ok:feeling:${postId}`, key);
-    setMine(key);
   };
 
   return (
@@ -35,20 +31,22 @@ const ReactionBar = ({ postId }: { postId: string }) => {
           const active = mine === f.key;
           const Face = REACTION_FACES[f.key];
           return (
-            <button
+            <Button
+              variant="ghost"
+              type="button"
               key={f.key}
               onClick={() => pick(f.key)}
-              disabled={!!mine}
+              disabled={react.isPending}
               aria-label={f.label}
               aria-pressed={active}
-              className="group flex min-w-0 flex-col items-center gap-1.5 disabled:cursor-default sm:gap-2"
+              className={`group h-auto min-w-0 flex-col gap-1.5 whitespace-normal px-0 py-2 [&_svg]:!size-9 sm:gap-2 sm:[&_svg]:!size-14 ${active ? "ring-2 ring-ring bg-accent-soft" : ""}`}
             >
               <span className="rounded-sm px-1.5 py-0.5 text-[10px] font-bold bg-primary text-primary-foreground sm:px-2.5 sm:text-xs">
                 {toNepaliDigits(pct)}%
               </span>
               <Face
                 className={`h-9 w-9 transition-transform sm:h-14 sm:w-14 ${
-                  mine ? "" : "group-hover:scale-110"
+                  "motion-safe:group-hover:scale-110"
                 } ${active ? "scale-110" : ""}`}
               />
               <span
@@ -58,7 +56,7 @@ const ReactionBar = ({ postId }: { postId: string }) => {
               >
                 {f.label}
               </span>
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -68,6 +66,7 @@ const ReactionBar = ({ postId }: { postId: string }) => {
           ? `तपाईंको प्रतिक्रियाका लागि धन्यवाद · कुल ${toNepaliDigits(total)} प्रतिक्रिया`
           : "इमोजीमा क्लिक गरेर आफ्नो प्रतिक्रिया दिनुहोस्"}
       </p>
+      {react.isError && <p role="alert" className="mt-3 text-center text-sm text-destructive">प्रतिक्रिया सुरक्षित हुन सकेन। केही समयपछि फेरि प्रयास गर्नुहोस्।</p>}
     </section>
   );
 };

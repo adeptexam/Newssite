@@ -90,13 +90,13 @@ const ShareBar = ({ title, commentCount, postId, compact = false, vertical = fal
   const visibleNets = expanded ? NETS : NETS.slice(0, PRIMARY);
 
   const btn = "rounded-full border border-border bg-card p-0 text-foreground shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-95";
-  const size = compact ? "w-9 h-9" : "w-10 h-10";
+  const size = compact ? "h-10 w-10 sm:h-9 sm:w-9" : "h-10 w-10";
 
   return (
-    <div className={`flex gap-2 ${vertical ? "flex-col items-center" : "flex-wrap items-center"} ${compact ? "" : "py-3"}`}>
+    <div className={`flex gap-2 ${vertical ? "flex-col items-center" : "flex-wrap items-center"} ${compact ? "" : "py-2"}`}>
       {vertical && <Button variant="ghost" className="h-auto flex-col gap-1 px-2 py-2" onClick={onCommentClick} aria-label="प्रतिक्रिया हेर्नुहोस्" title="प्रतिक्रिया हेर्नुहोस्"><MessageCircle className="h-7 w-7 text-nav-brand" /><span className="text-xl font-bold">{toNepaliDigits(commentCount)}</span><span className="text-xs text-muted-foreground">प्रतिक्रिया</span></Button>}
       {!compact && (
-        <span className="text-xs font-semibold text-muted-foreground">
+        <span className="hidden text-xs font-semibold text-muted-foreground sm:inline">
           सेयर
         </span>
       )}
@@ -109,14 +109,14 @@ const ShareBar = ({ title, commentCount, postId, compact = false, vertical = fal
       {NETS.length > PRIMARY && (
         <Button variant="outline" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}
           aria-label={expanded ? "कम देखाउनुहोस्" : "थप सेयर विकल्प"} title={expanded ? "कम देखाउनुहोस्" : "थप सेयर विकल्प"}
-          className={`${btn} ${vertical ? size : "h-10 px-3 gap-1 text-xs font-semibold"} hover:bg-secondary`}>
-          {expanded ? <ChevronUp className="h-4 w-4" /> : vertical ? <MoreHorizontal className="h-4 w-4" /> : <><Plus className="h-4 w-4" />{NETS.length - PRIMARY} थप</>}
+          className={`${btn} ${vertical ? size : `${size} sm:w-auto sm:px-3 sm:gap-1 text-xs font-semibold`} hover:bg-secondary`}>
+          {expanded ? <ChevronUp className="h-4 w-4" /> : vertical ? <MoreHorizontal className="h-4 w-4" /> : <><Plus className="h-4 w-4" /><span className="hidden sm:inline">{NETS.length - PRIMARY} थप</span></>}
         </Button>
       )}
       <Button variant="outline" size="icon" aria-label="लिंक कपी" title="लिंक कपी" onClick={copy} className={`${btn} ${size} hover:bg-secondary`}>
         <Link2 className="w-4 h-4" />
       </Button>
-      <Button variant="outline" size="icon" aria-label="सेयर गर्नुहोस्" title="सेयर गर्नुहोस्" onClick={nativeShare} className={`${btn} ${size} hover:bg-secondary`}><Share2 className="h-4 w-4" /></Button>
+      <Button variant="outline" size="icon" aria-label="सेयर गर्नुहोस्" title="सेयर गर्नुहोस्" onClick={nativeShare} className={`${btn} ${size} hidden hover:bg-secondary min-[420px]:inline-flex`}><Share2 className="h-4 w-4" /></Button>
       <Button variant="outline" size="icon"
         aria-label="सेभ गर्नुहोस्"
         onClick={toggleSave}
@@ -130,7 +130,7 @@ const ShareBar = ({ title, commentCount, postId, compact = false, vertical = fal
         <Button variant="outline"
           onClick={like}
           aria-label="मन पर्‍यो"
-          className={`inline-flex items-center gap-1.5 h-10 px-3 rounded-full border border-border bg-card text-sm font-semibold transition-all hover:-translate-y-0.5 hover:shadow-md ${
+          className={`inline-flex items-center gap-1.5 h-11 sm:h-10 px-3 rounded-full border border-border bg-card text-sm font-semibold transition-all hover:-translate-y-0.5 hover:shadow-md ${
             liked ? "bg-accent text-accent-foreground border-transparent" : ""
           }`}
         >
@@ -140,7 +140,7 @@ const ShareBar = ({ title, commentCount, postId, compact = false, vertical = fal
         <Button variant="outline"
           onClick={onCommentClick}
           aria-label="प्रतिक्रिया हेर्नुहोस्"
-          className="inline-flex items-center gap-1.5 h-10 px-3 rounded-full border border-border bg-card text-sm font-semibold transition-all hover:-translate-y-0.5 hover:shadow-md"
+          className="inline-flex items-center gap-1.5 h-11 sm:h-10 px-3 rounded-full border border-border bg-card text-sm font-semibold transition-all hover:-translate-y-0.5 hover:shadow-md"
         >
           <MessageCircle className="w-4 h-4" />
           {toNepaliDigits(commentCount)}

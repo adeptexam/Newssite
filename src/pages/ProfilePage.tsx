@@ -1,5 +1,5 @@
 import { promptDialog } from "@/components/ConfirmDialog";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { deleteAccount as deleteAccountFn } from "@/lib/delete-account.functions";
 import { invokeServerFn } from "@/lib/invokeServerFn";
 import { Link, Navigate } from "@/lib/router-compat";
@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Bell, Check, Loader2, Plus, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PROFILE_PHOTO_BUCKET, validateProfilePhoto } from "@/lib/profilePhoto";
+import { useProfileEditor } from "@/hooks/useProfileEditor";
 import SiteLayout from "@/components/SiteLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -23,27 +23,13 @@ const FIELDS = [
   ["twitter_url", "X / Twitter"], ["youtube_url", "YouTube"], ["website_url", "वेबसाइट"],
 ] as const;
 
-type Form = Record<(typeof FIELDS)[number][0] | "bio" | "avatar_url", string>;
-
 const ProfilePage = () => {
-  const { user, loading, isStaff } = useAuth();
+  const { user, loading, canAccessNewsroom } = useAuth();
   const qc = useQueryClient();
   const { data: categories = [] } = useCategories();
   const { data: posts = [] } = usePublishedPosts();
   const saved = useSavedSearches();
-  const [form, setForm] = useState<Form>({ full_name: "", avatar_url: "", facebook_url: "", twitter_url: "", youtube_url: "", website_url: "", bio: "" });
-  const [busy, setBusy] = useState(false);
-  const [uploading, setUploading] = useState(false);
-
-  useEffect(() => {
-    if (!user) return;
-    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle().then(({ data }) => {
-      if (data) setForm({
-        full_name: data.full_name ?? "", avatar_url: data.avatar_url ?? "", facebook_url: data.facebook_url ?? "",
-        twitter_url: data.twitter_url ?? "", youtube_url: data.youtube_url ?? "", website_url: data.website_url ?? "", bio: data.bio ?? "",
-      });
-    });
-  }, [user]);
+  const { form, setForm, busy, uploading, uploadPhoto, save } = useProfileEditor(user?.id, "ne");
 
   const { data: follows = [] } = useQuery({
     queryKey: ["follows", user?.id],
@@ -84,53 +70,6 @@ const ProfilePage = () => {
     window.location.assign("/");
   };
 
-  const refreshAuthors = () => {
-    qc.invalidateQueries({ queryKey: ["author-profile"] });
-    qc.invalidateQueries({ queryKey: ["author-name"] });
-  };
-
-  const uploadPhoto = async (file?: File | undefined) => {
-    if (!file || !user) return;
-    const invalid = validateProfilePhoto(file);
-    if (invalid) { toast.error(invalid); return; }
-    setUploading(true);
-    const ext = file.type === "image/jpeg" ? "jpg" : file.type === "image/webp" ? "webp" : "png";
-    const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
-    try {
-      const { error: uploadError } = await supabase.storage.from(PROFILE_PHOTO_BUCKET).upload(path, file, { contentType: file.type });
-      if (uploadError) throw uploadError;
-      const { data, error: linkError } = await supabase.storage.from(PROFILE_PHOTO_BUCKET).createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
-      if (linkError || !data?.signedUrl) throw linkError || new Error("फोटो लिंक बनाउन सकिएन");
-      const { error } = await supabase.from("profiles").update({ avatar_url: data.signedUrl }).eq("id", user.id).select("id").single();
-      if (error) {
-        await supabase.storage.from(PROFILE_PHOTO_BUCKET).remove([path]);
-        throw error;
-      }
-      setForm((current) => ({ ...current, avatar_url: data.signedUrl }));
-      refreshAuthors();
-      toast.success("प्रोफाइल फोटो परिवर्तन भयो");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "फोटो अपलोड हुन सकेन");
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user || uploading) return;
-    for (const k of ["facebook_url", "twitter_url", "youtube_url", "website_url"] as const) {
-      if (form[k] && !/^https:\/\//.test(form[k])) { toast.error("लिंक https:// बाट सुरु हुनुपर्छ"); return; }
-    }
-    setBusy(true);
-    const clean = { ...Object.fromEntries(Object.entries(form).filter(([k]) => k !== "avatar_url").map(([k, v]) => [k, v.trim().slice(0, k === "bio" ? 600 : 300) || null])), avatar_url: form.avatar_url || null };
-    const { error } = await supabase.from("profiles").update(clean).eq("id", user.id).select("id").single();
-    setBusy(false);
-    if (error) { toast.error(error.message); return; }
-    toast.success("प्रोफाइल सेभ भयो");
-    refreshAuthors();
-  };
-
   const toggle = async (catId: string, on: boolean) => {
     if (!user) return;
     const { error } = on
@@ -152,7 +91,25 @@ const ProfilePage = () => {
   return (
     <SiteLayout>
       <main className="container mx-auto py-8 grid gap-8 lg:grid-cols-12">
-        <form onSubmit={save} className="lg:col-span-7 rounded-xl border border-border bg-card p-5 sm:p-6 space-y-4">
+        {/* Newsroom authors edit their public profile in the dashboard settings, not on the website. */}
+        {canAccessNewsroom && user ? (
+          <section className="self-start rounded-xl border border-border bg-card p-5 sm:p-6 lg:col-span-7">
+            <div className="flex items-center gap-4">
+              <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-accent text-2xl font-extrabold text-accent-foreground">
+                {form.avatar_url ? <img src={form.avatar_url} alt="प्रोफाइल फोटो" className="h-full w-full object-cover" /> : (form.full_name || user.email || "?").charAt(0)}
+              </div>
+              <div className="min-w-0">
+                <h1 className="truncate text-2xl font-extrabold">{form.full_name || "मेरो खाता"}</h1>
+                <p className="truncate text-sm text-muted-foreground">{user.email}</p>
+              </div>
+            </div>
+            <p className="mt-4 text-sm text-muted-foreground">लेखकको नाम, फोटो र परिचय ड्यासबोर्डको सेटिङबाट परिवर्तन हुन्छ।</p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Button asChild><Link to="/admin/settings?tab=author">लेखक प्रोफाइल सम्पादन</Link></Button>
+              <Button asChild variant="outline"><Link to={`/author/${user.id}`}>लेखक पेज हेर्नुहोस्</Link></Button>
+            </div>
+          </section>
+        ) : <form onSubmit={save} className="lg:col-span-7 rounded-xl border border-border bg-card p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-full bg-accent text-accent-foreground grid place-items-center text-2xl font-extrabold overflow-hidden">
               {form.avatar_url ? <img src={form.avatar_url} alt="प्रोफाइल फोटो" className="w-full h-full object-cover" /> : (form.full_name || user?.email || "?").charAt(0)}
@@ -160,7 +117,6 @@ const ProfilePage = () => {
             <div>
               <h1 className="text-2xl font-extrabold">मेरो प्रोफाइल</h1>
               <p className="text-sm text-muted-foreground">{user?.email}</p>
-              {isStaff && user && <Link to={`/author/${user.id}`} className="text-sm font-bold text-accent">लेखक पेज हेर्नुहोस् →</Link>}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -188,7 +144,7 @@ const ProfilePage = () => {
           <Button type="submit" disabled={busy || uploading || !user}>
             {busy && <Loader2 className="w-4 h-4 animate-spin" />} सेभ गर्नुहोस्
           </Button>
-        </form>
+        </form>}
 
         <div className="lg:col-span-5 space-y-6">
           <section className="rounded-xl border border-border bg-card p-5">

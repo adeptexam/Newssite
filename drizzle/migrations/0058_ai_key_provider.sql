@@ -1,0 +1,1 @@
+ALTER TABLE public.ai_provider_keys ADD COLUMN IF NOT EXISTS provider text NOT NULL DEFAULT 'gemini' CHECK (provider IN ('gemini','openai','openrouter'));

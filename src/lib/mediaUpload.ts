@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { toWebp } from "@/lib/webp";
 
 export type MediaKind = "image" | "video" | "file";
 
@@ -14,7 +15,8 @@ export const kindOf = (mime?: string | null | undefined): MediaKind =>
 export type MediaItem = { id?: string | undefined; url: string; name: string; mime: string; alt?: string | undefined; caption?: string | undefined };
 
 /** Uploads into the caller's owner-scoped media folder and records it in the media library. */
-export async function uploadMedia(file: File, userId: string, kind?: MediaKind | undefined): Promise<MediaItem> {
+export async function uploadMedia(original: File, userId: string, kind?: MediaKind | undefined): Promise<MediaItem> {
+  const file = kindOf(original.type) === "image" && kind !== "file" ? await toWebp(original) : original;
   const k = kind ?? kindOf(file.type);
   const limit = MEDIA_LIMITS[k];
   if (kind && kind !== "file" && kindOf(file.type) !== kind) throw new Error(`Choose a ${kind} file (${limit.label}).`);

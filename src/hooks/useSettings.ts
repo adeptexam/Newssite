@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { parseMenuCatalogue } from "@/lib/menuCatalogue";
 import { isSafeMenuUrl } from "@/lib/menus";
@@ -6,8 +6,8 @@ import { isSafeMenuUrl } from "@/lib/menus";
 export type SettingsMap = Record<string, string>;
 
 /** Site-wide settings (AdSense IDs, estimated rates). Public read. */
-export function useSiteSettings() {
-  return useQuery({
+export const siteSettingsOptions = () =>
+  queryOptions({
     queryKey: ["site-settings"],
     queryFn: async (): Promise<SettingsMap> => {
       const { data, error } = await supabase.from("site_settings").select("key,value");
@@ -16,7 +16,7 @@ export function useSiteSettings() {
     },
     staleTime: 5 * 60 * 1000,
   });
-}
+export const useSiteSettings = () => useQuery(siteSettingsOptions());
 
 export function useSaveSettings() {
   const qc = useQueryClient();

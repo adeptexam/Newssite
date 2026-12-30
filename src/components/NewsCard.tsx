@@ -1,6 +1,6 @@
 import { Clock } from "lucide-react";
 import { Link } from "@/lib/router-compat";
-import { storyImage, timeAgoNp, type Post } from "@/lib/news";
+import { FALLBACK_IMAGE, timeAgoNp, type Post } from "@/lib/news";
 
 type Variant = "hero" | "horizontal" | "vertical" | "small" | "wide";
 
@@ -20,13 +20,13 @@ const CategoryTag = ({ label }: { label: string }) => (
 const Meta = ({ time }: { time: string }) => (
   <span className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
     <Clock className="w-3 h-3" />
-    {time}
+    <span suppressHydrationWarning>{time}</span>
   </span>
 );
 
 const NewsCard = ({ post, variant = "vertical", showCategory = true, showExcerpt = false }: NewsCardProps) => {
   const href = `/post/${post.slug}`;
-  const image = storyImage(post);
+  const image = post.image_url || FALLBACK_IMAGE;
   const category = post.categories?.name_np;
   const time = timeAgoNp(post.published_at ?? post.created_at);
 
@@ -67,6 +67,7 @@ const NewsCard = ({ post, variant = "vertical", showCategory = true, showExcerpt
             src={image}
             alt={post.title}
             loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         </Link>
@@ -92,6 +93,7 @@ const NewsCard = ({ post, variant = "vertical", showCategory = true, showExcerpt
             src={image}
             alt={post.title}
             loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         </Link>
@@ -112,7 +114,7 @@ const NewsCard = ({ post, variant = "vertical", showCategory = true, showExcerpt
     return (
       <article className="group flex gap-3">
         <Link to={href} className="shrink-0 w-20 h-14 overflow-hidden rounded-md">
-          <img src={image} alt={post.title} loading="lazy" className="w-full h-full object-cover" />
+          <img src={image} alt={post.title} loading="lazy" decoding="async" className="w-full h-full object-cover" />
         </Link>
         <div className="flex-1 min-w-0">
           <h3 className="ok-card-title text-sm font-semibold text-nav-ink group-hover:text-nav-brand transition-colors line-clamp-2">
@@ -133,6 +135,7 @@ const NewsCard = ({ post, variant = "vertical", showCategory = true, showExcerpt
           src={image}
           alt={post.title}
           loading="lazy"
+            decoding="async"
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
         {showCategory && category && (

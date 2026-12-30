@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAllCategories, useCategoryTree } from "@/hooks/useNews";
 import { toast } from "sonner";
 import type { Category } from "@/lib/news";
+import { categorySlug } from "@/lib/categoryWorkflow";
 
 type Draft = {
   id?: string | undefined;
@@ -26,8 +27,7 @@ const emptyDraft = (parent_id: string | null = null): Draft => ({
   sort_order: 0,
 });
 
-const slugify = (s: string) =>
-  s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const slugify = categorySlug;
 
 const AdminCategories = () => {
   const { data: tree = [], isLoading } = useCategoryTree();
@@ -56,13 +56,11 @@ const AdminCategories = () => {
   const countFor = (id: string) => counts[id] ?? 0;
 
   // On small screens bring the form into view; on desktop it is sticky beside the list.
-  const draftId = draft?.id ?? null;
-  const hasDraft = draft !== null;
   useEffect(() => {
-    if (hasDraft && window.innerWidth < 1024) {
+    if (draft && window.innerWidth < 1024) {
       formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-  }, [draftId, hasDraft]);
+  }, [draft?.id, draft === null]);
 
   const openEdit = (c: Category) =>
     setDraft({
@@ -135,15 +133,19 @@ const AdminCategories = () => {
   const save = async () => {
     if (!draft) return;
     const payload = {
-      name: draft.name.trim(),
+      name: draft.name.trim() || draft.name_np.trim(),
       name_np: draft.name_np.trim() || draft.name.trim(),
-      slug: draft.slug.trim() || slugify(draft.name),
+      slug: slugify(draft.slug || draft.name || draft.name_np),
       color: draft.color,
       parent_id: draft.parent_id,
       sort_order: draft.id ? Number(draft.sort_order) || 0 : siblingsOf(draft.parent_id).length + 1,
     };
     if (!payload.name || !payload.slug) {
       toast.error("Name and slug are required.");
+      return;
+    }
+    if (draft.parent_id && tree.some((c) => c.id === draft.id && c.children.length > 0)) {
+      toast.error("Move this category's subcategories first before changing it to a subcategory.");
       return;
     }
     setSaving(true);
@@ -242,7 +244,7 @@ const AdminCategories = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-foreground">Categories</h1>
+          <h1 className="text-2xl font-extrabold text-foreground">Categories ({all.length})</h1>
           <p className="text-sm text-muted-foreground">Reorder categories by dragging or using the arrow controls. Select a category to edit it.</p>
         </div>
         <button

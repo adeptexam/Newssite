@@ -5,6 +5,7 @@ import { adsenseSlotKey, useSiteSettings } from "@/hooks/useSettings";
 import { logAdEvent } from "@/hooks/useAdStats";
 import AdSenseUnit from "./AdSenseUnit";
 import { adAspect } from "@/lib/adDimensions";
+import { sanitizeHtml } from "@/lib/newsHtml";
 
 interface Props {
   slot: string;
@@ -36,7 +37,7 @@ export const HouseAd = ({ ad, slot, variant }: { ad: Ad; slot: string; variant: 
   }, [ad.id, slot]);
 
   const safeHtml = useMemo(
-    () => (ad.html ? DOMPurify.sanitize(ad.html, { ADD_TAGS: ["iframe"], ADD_ATTR: ["allowfullscreen", "frameborder", "target", "loading"], FORBID_TAGS: ["script", "style", "form", "object", "embed"] }) : ""),
+    () => (ad.html ? typeof document === "undefined" ? sanitizeHtml(ad.html) : DOMPurify.sanitize(ad.html, { ADD_TAGS: ["iframe"], ADD_ATTR: ["allowfullscreen", "frameborder", "target", "loading"], FORBID_TAGS: ["script", "style", "form", "object", "embed"] }) : ""),
     [ad.html],
   );
 

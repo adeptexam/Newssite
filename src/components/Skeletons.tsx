@@ -91,3 +91,74 @@ export function OfflineBanner() {
     </div>
   );
 }
+
+/** Homepage placeholder shaped like the real lead story, latest row and category blocks. */
+export function HomeSkeleton() {
+  return (
+    <div role="status" aria-label="समाचार लोड हुँदैछ" className="space-y-10">
+      <div className="mx-auto max-w-4xl space-y-3 text-center">
+        <div className={`${bar} mx-auto h-9 w-11/12`} />
+        <div className={`${bar} mx-auto h-9 w-2/3`} />
+      </div>
+      <div className="mx-auto max-w-2xl space-y-2"><div className={`${bar} mx-auto h-4 w-full`} /><div className={`${bar} mx-auto h-4 w-4/5`} /></div>
+      <div className="flex justify-center gap-3"><div className={`${bar} h-8 w-8 rounded-full`} /><div className={`${bar} h-4 w-40 self-center`} /></div>
+      <div className={`${bar} aspect-[16/9] w-full rounded-lg sm:aspect-[21/9]`} />
+      <div className="grid gap-6 md:grid-cols-2">{[0, 1].map((i) => <CardSkeleton key={i} tall />)}</div>
+      <div className={`${bar} h-7 w-32`} />
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => <CardSkeleton key={i} />)}
+      </div>
+      {[0, 1].map((s) => (
+        <div key={s} className="space-y-5">
+          <div className={`${bar} h-7 w-40`} />
+          <div className="grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <CardSkeleton tall />
+            <div className="space-y-4">{[0, 1, 2].map((i) => <RowSkeleton key={i} />)}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Story page placeholder: label, headline, meta, photo and paragraphs, with the side list. */
+export function ArticleSkeleton() {
+  return (
+    <div role="status" aria-label="समाचार लोड हुँदैछ" className="min-h-[100svh] space-y-5">
+      <div className={`${bar} h-5 w-24`} />
+      <div className="space-y-3"><div className={`${bar} h-10 w-full`} /><div className={`${bar} h-10 w-3/4`} /></div>
+      <div className="flex gap-3"><div className={`${bar} h-10 w-10 rounded-full`} /><div className="space-y-2"><div className={`${bar} h-4 w-32`} /><div className={`${bar} h-3 w-24`} /></div></div>
+      <div className={`${bar} aspect-[16/9] w-full rounded-lg`} />
+      <div className="space-y-3">{[100, 95, 98, 80, 92, 60].map((w, i) => <div key={i} className={`${bar} h-4`} style={{ width: `${w}%` }} />)}</div>
+    </div>
+  );
+}
+
+/** Grid placeholder for category, latest and search lists. */
+export function CardGridSkeleton({ count = 6 }: { count?: number | undefined }) {
+  return (
+    <div role="status" aria-label="समाचार लोड हुँदैछ" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: count }, (_, i) => <CardSkeleton key={i} />)}
+    </div>
+  );
+}
+
+function CardSkeleton({ tall = false }: { tall?: boolean | undefined }) {
+  return (
+    <div className="space-y-3" aria-hidden="true">
+      <div className={`${bar} ${tall ? "aspect-[16/9]" : "aspect-[16/10]"} w-full rounded-lg`} />
+      <div className={`${bar} h-5 w-11/12`} />
+      <div className={`${bar} h-5 w-2/3`} />
+      <div className={`${bar} h-3 w-24`} />
+    </div>
+  );
+}
+
+function RowSkeleton() {
+  return (
+    <div className="flex gap-3" aria-hidden="true">
+      <div className={`${bar} h-16 w-24 shrink-0 rounded-md`} />
+      <div className="flex-1 space-y-2"><div className={`${bar} h-4 w-full`} /><div className={`${bar} h-4 w-2/3`} /></div>
+    </div>
+  );
+}

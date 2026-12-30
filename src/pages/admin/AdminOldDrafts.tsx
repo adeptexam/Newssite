@@ -12,9 +12,9 @@ const PAGE = 50;
 type Row = { id: string; title: string; source_name: string | null; source_url: string | null; created_at: string; is_sample: boolean; categories: { name_np: string } | null };
 type F = { q: string; source: string; category: string; before: string };
 
-/** Old drafts = imported (has source link) or sample drafts. New newsroom drafts are never listed here. */
+/** Every draft, with source/category/date filters, for the All Posts → Draft tab. */
 function base(f: F, cols: string) {
-  let q = supabase.from("posts").select(cols, { count: "exact" }).eq("status", "draft").or("source_url.not.is.null,is_sample.eq.true");
+  let q = supabase.from("posts").select(cols, { count: "exact" }).eq("status", "draft");
   if (f.source === "sample") q = q.eq("is_sample", true);
   else if (f.source !== "all") q = q.eq("source_name", f.source);
   if (f.category !== "all") q = q.eq("category_id", f.category);
@@ -23,7 +23,7 @@ function base(f: F, cols: string) {
   return q;
 }
 
-const AdminOldDrafts = () => {
+const AdminOldDrafts = ({ embedded = false }: { embedded?: boolean }) => {
   const { isAdmin } = useAuth();
   const qc = useQueryClient();
   const { data: categories = [] } = useAllCategories();
@@ -84,10 +84,9 @@ const AdminOldDrafts = () => {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold text-foreground">Old Drafts</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Imported and sample drafts that were never published. Review them, then delete the outdated ones. Your own newsroom drafts are not listed here.</p>
-      </div>
+      {!embedded && <div>
+        <h1 className="text-2xl font-extrabold text-foreground">Drafts</h1>
+      </div>}
       <div className="flex flex-wrap gap-3">
         <div className="relative min-w-[220px] flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -130,7 +129,7 @@ const AdminOldDrafts = () => {
               {rows.map((r) => (
                 <tr key={r.id} className={sel.has(r.id) ? "bg-accent-soft/60" : "hover:bg-secondary/50"}>
                   <td className="pl-4 py-3"><input type="checkbox" checked={sel.has(r.id)} aria-label={`Select ${r.title}`} className="h-4 w-4 accent-accent"
-                    onChange={() => setSel((s) => { const n = new Set(s); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })} /></td>
+                    onChange={() => setSel((s) => { const n = new Set(s); n.has(r.id) ? n.delete(r.id) : n.add(r.id); return n; })} /></td>
                   <td className="max-w-[420px] px-3 py-3 font-semibold text-foreground"><span className="line-clamp-2">{r.title}</span></td>
                   <td className="px-3 py-3 text-muted-foreground">{r.is_sample ? "Sample" : r.source_name ?? "—"}</td>
                   <td className="px-3 py-3 text-muted-foreground">{r.categories?.name_np ?? "—"}</td>

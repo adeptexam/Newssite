@@ -1,23 +1,54 @@
 import { useMemo, useRef, useState } from "react";
 import type React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, CornerDownRight, Download, GripVertical, LayoutGrid, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Download, GripVertical, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCategories, useCategoryTree } from "@/hooks/useNews";
 import { Button } from "@/components/ui/button";
 import { STATIC_DEFAULTS, STATIC_PAGE_SLUGS } from "@/lib/staticPages";
 import { pagePath } from "@/lib/pages";
-import { DEFAULT_FOOTER_LINKS, isSafeMenuUrl, menuId, parseMenus, type MenuItem, type MenuLink, type SiteMenus } from "@/lib/menus";
+import { DEFAULT_FOOTER_LINKS, isInternal, isSafeMenuUrl, menuId, nestMenuItem, parseMenus, unnestMenuItem, type MenuItem, type MenuLink, type SiteMenus } from "@/lib/menus";
+import { catalogueMenus, isMenuCatalogue } from "@/lib/menuCatalogue";
 
 const field = "w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground outline-hidden focus:border-accent focus:ring-2 focus:ring-accent/20";
 type Loc = keyof SiteMenus;
 
-/** WordPress-style menu builder: pick pages, categories or custom links and arrange them per location. */
-export default function MenusPanel({ value, onChange, location }: { value: string; onChange: (v: string) => void; location?: Loc }) {
-  const menus = useMemo(() => parseMenus(value), [value]);
-  const [locState, setLoc] = useState<Loc>("primary");
-  const loc = location ?? locState;
+type Pick = { label: string; url: string; note?: string | undefined };
+
+/** WordPress "Add menu items" box: tick several entries, then add them together. */
+const PickList = ({ title, options, open, onAdd }: { title: string; options: Pick[]; open?: boolean; onAdd: (picked: Pick[]) => void }) => {
+  const [q, setQ] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
+  const shown = options.filter((o) => o.label.toLowerCase().includes(q.trim().toLowerCase()));
+  const all = shown.length > 0 && shown.every((o) => picked.includes(o.url));
+  return (
+    <details open={open} className="rounded-lg border border-border bg-card">
+      <summary className="cursor-pointer px-3 py-2.5 text-sm font-bold">{title}</summary>
+      <div className="space-y-2 border-t border-border p-3">
+        {options.length > 8 && <label className="relative block"><Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" /><input className={`${field} pl-8`} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label={`Search ${title.toLowerCase()}`} /></label>}
+        <ul className="max-h-56 space-y-0.5 overflow-y-auto">
+          {shown.map((o) => (
+            <li key={o.url}><label className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1.5 text-sm hover:bg-secondary">
+              <input type="checkbox" checked={picked.includes(o.url)} onChange={(e) => setPicked(e.target.checked ? [...picked, o.url] : picked.filter((u) => u !== o.url))} />
+              <span className="min-w-0 truncate">{o.label}{o.note && <span className="ml-1 text-xs text-muted-foreground">({o.note})</span>}</span>
+            </label></li>
+          ))}
+          {shown.length === 0 && <li className="px-1.5 py-2 text-sm text-muted-foreground">Nothing found.</li>}
+        </ul>
+        <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={all} onChange={(e) => setPicked(e.target.checked ? [...new Set([...picked, ...shown.map((o) => o.url)])] : picked.filter((u) => !shown.some((o) => o.url === u)))} /> Select all</label>
+          <Button size="sm" variant="outline" disabled={!picked.length} onClick={() => { onAdd(options.filter((o) => picked.includes(o.url))); setPicked([]); }}>Add to Menu</Button>
+        </div>
+      </div>
+    </details>
+  );
+};
+
+/** WordPress-style menu builder: tick pages or categories, or type a custom link, then arrange them. */
+export default function MenusPanel({ value, onChange, location: loc }: { value: string | undefined; onChange: (v: string) => void; location: Loc }) {
+  const menus = useMemo(() => (isMenuCatalogue(value) ? catalogueMenus(value) : parseMenus(value, true)), [value]);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [custom, setCustom] = useState({ label: "", url: "" });
   const { data: categories = [] } = useCategories();
   const { data: tree = [] } = useCategoryTree();
@@ -30,16 +61,18 @@ export default function MenusPanel({ value, onChange, location }: { value: strin
     },
   });
   const pageOptions = useMemo(() => {
-    const list = pages.filter((p) => p.status !== "trash").map((p) => ({ label: p.title, url: pagePath(p.slug), status: p.status }));
-    STATIC_PAGE_SLUGS.forEach((s) => { if (!list.some((p) => p.url === `/${s}`)) list.push({ label: STATIC_DEFAULTS[s].title, url: `/${s}`, status: "published" }); });
-    return list;
+    const list: Pick[] = pages.filter((p) => p.status !== "trash").map((p) => ({ label: p.title, url: pagePath(p.slug), note: p.status === "published" ? undefined : p.status }));
+    STATIC_PAGE_SLUGS.forEach((s) => { if (!list.some((p) => p.url === `/${s}`)) list.push({ label: STATIC_DEFAULTS[s].title, url: `/${s}` }); });
+    return [{ label: "होमपेज", url: "/" }, { label: "ताजा अपडेट", url: "/latest" }, ...list];
   }, [pages]);
 
   const items = menus[loc];
   const commit = (next: MenuItem[]) => onChange(JSON.stringify({ ...menus, [loc]: next }));
-  const add = (link: Omit<MenuLink, "id">) => {
-    if (!isSafeMenuUrl(link.url)) { toast.error("Use a site address starting with / or a full https:// link."); return; }
-    commit([...items, { ...link, id: menuId(), children: [] }]);
+  const add = (links: Pick[]) => {
+    if (links.some((l) => !isSafeMenuUrl(l.url))) { toast.error("Use a site address starting with / or a full https:// link."); return false; }
+    commit([...items, ...links.map((l) => ({ label: l.label, url: l.url, id: menuId(), children: [] }))]);
+    toast.success(`${links.length} ${links.length === 1 ? "link" : "links"} added to the end of the menu. Click Save Changes to publish.`);
+    return true;
   };
   // Copies what the website shows right now (category menu / standard footer links) so it can be edited.
   const loadCurrent = () => {
@@ -88,103 +121,123 @@ export default function MenusPanel({ value, onChange, location }: { value: strin
     };
   };
 
+  const typeOf = (url: string) => url.startsWith("/category/") ? "Category" : pageOptions.some((p) => p.url === url) ? "Page" : "Custom Link";
+  const patchSub = (i: number, ci: number, patch: Partial<MenuLink>) => { const it = items[i]; if (it) update(i, { children: it.children.map((x, k) => (k === ci ? { ...x, ...patch } : x)) }); };
+
+  /** One collapsed bar; opening it shows the label, address and position controls. */
+  const bar = (link: MenuLink, grip: React.ReactNode, body: React.ReactNode) => {
+    const open = openId === link.id;
+    const bad = !link.label.trim() || !isSafeMenuUrl(link.url.trim());
+    return (
+      <>
+        <div className="flex items-center gap-2 px-2 py-1.5">
+          {grip}
+          <button type="button" onClick={() => setOpenId(open ? null : link.id)} aria-expanded={open} aria-label={`Edit ${link.label || "menu link"}`} className="flex min-w-0 flex-1 items-center gap-2 py-1.5 text-left">
+            <span className="min-w-0 flex-1 truncate font-semibold text-foreground">{link.label || "(no label)"}</span>
+            {bad && <span className="shrink-0 text-xs font-semibold text-destructive">Needs attention</span>}
+            {link.enabled === false && <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">Hidden</span>}
+            <span className="shrink-0 text-xs text-muted-foreground">{typeOf(link.url)}</span>
+            <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+          </button>
+        </div>
+        {open && <div className="space-y-3 border-t border-border p-3">{body}</div>}
+      </>
+    );
+  };
+  const fields = (link: MenuLink, patch: (p: Partial<MenuLink>) => void) => (
+    <>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="space-y-1 text-xs font-semibold text-muted-foreground">Navigation label<input className={field} value={link.label} onChange={(e) => patch({ label: e.target.value })} /></label>
+        <label className="space-y-1 text-xs font-semibold text-muted-foreground">Address (URL)<input className={field} value={link.url} onChange={(e) => patch({ url: e.target.value })} /></label>
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={link.enabled !== false} onChange={(e) => patch({ enabled: e.target.checked })} /> Show on website</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={link.newTab ?? !isInternal(link.url)} onChange={(e) => patch({ newTab: e.target.checked })} /> Open in a new tab</label>
+      </div>
+    </>
+  );
+  const removeButton = (onClick: () => void) => <Button size="sm" variant="ghost" className="ml-auto text-destructive" onClick={onClick}>Remove</Button>;
+  const gripClass = "shrink-0 cursor-grab p-1 text-muted-foreground active:cursor-grabbing";
+  const shown = items.filter((i) => i.enabled !== false && i.label.trim());
+
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {!location && <div className="inline-flex rounded-lg bg-secondary p-1" role="tablist" aria-label="Menu location">
-          {([["primary", "Header menu"], ["footer", "Footer menu"]] as const).map(([k, l]) => (
-            <button key={k} role="tab" aria-selected={loc === k} onClick={() => setLoc(k)} className={`rounded-md px-4 py-1.5 text-sm font-semibold ${loc === k ? "bg-card text-primary shadow-xs" : "text-muted-foreground"}`}>{l} ({menus[k].length})</button>
-          ))}
-        </div>}
-        <p className="text-xs text-muted-foreground">{items.length === 0 ? (loc === "primary" ? "Empty — the header shows your categories automatically." : "Empty — the footer shows the standard links automatically.") : "Shown in every header/footer design."}</p>
+      <div className="space-y-1.5">
+        <p className="text-xs font-semibold text-muted-foreground">Preview</p>
+        <div aria-label="Menu preview" className={`flex gap-x-5 gap-y-1 overflow-x-auto rounded-md px-4 py-2.5 ${loc === "primary" ? "bg-nav-band text-nav-paper" : "ok-ink-band flex-wrap text-primary-foreground"}`}>
+          {shown.length === 0 && <span className="text-sm">{loc === "primary" ? "Your categories are shown automatically" : "The standard links are shown automatically"}</span>}
+          {shown.map((i) => <span key={i.id} className={`inline-flex shrink-0 items-center gap-1 ${loc === "primary" ? "font-noto text-xl font-semibold" : "text-sm"}`}>{i.label}{loc === "primary" && i.children.length > 0 && <ChevronDown className="h-3.5 w-3.5" />}</span>)}
+        </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <aside className="space-y-4">
-          <details open className="rounded-lg border border-border bg-card">
-            <summary className="cursor-pointer px-3 py-2 text-sm font-bold">Pages</summary>
-            <ul className="max-h-56 space-y-1 overflow-y-auto px-3 pb-3">
-              {pageOptions.map((p) => (
-                <li key={p.url} className="flex items-center justify-between gap-2 text-sm">
-                  <span className="min-w-0 truncate">{p.label}{p.status !== "published" && <span className="ml-1 text-xs text-muted-foreground">({p.status})</span>}</span>
-                  <Button size="sm" variant="ghost" className="h-7" aria-label={`Add ${p.label}`} onClick={() => add({ label: p.label, url: p.url })}><Plus className="h-3.5 w-3.5" /></Button>
-                </li>
-              ))}
-            </ul>
-          </details>
+      <div className="grid gap-5 xl:grid-cols-[280px_minmax(0,1fr)]">
+        <aside className="space-y-3">
+          <h3 className="font-bold text-foreground">Add menu items</h3>
+          <PickList title="Pages" options={pageOptions} open onAdd={add} />
+          <PickList title="Categories" options={categories.map((c) => ({ label: c.name_np, url: `/category/${c.slug}` }))} onAdd={add} />
           <details className="rounded-lg border border-border bg-card">
-            <summary className="cursor-pointer px-3 py-2 text-sm font-bold">Categories</summary>
-            <ul className="max-h-56 space-y-1 overflow-y-auto px-3 pb-3">
-              {categories.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-2 text-sm">
-                  <span className="min-w-0 truncate">{c.name_np}</span>
-                  <Button size="sm" variant="ghost" className="h-7" aria-label={`Add ${c.name_np}`} onClick={() => add({ label: c.name_np, url: `/category/${c.slug}` })}><Plus className="h-3.5 w-3.5" /></Button>
-                </li>
-              ))}
-            </ul>
+            <summary className="cursor-pointer px-3 py-2.5 text-sm font-bold">Custom Links</summary>
+            <form className="space-y-2 border-t border-border p-3" onSubmit={(e) => { e.preventDefault(); if (add([{ label: custom.label.trim(), url: custom.url.trim() }])) setCustom({ label: "", url: "" }); }}>
+              <input className={field} placeholder="https://… or /latest" aria-label="Custom link address" value={custom.url} onChange={(e) => setCustom({ ...custom, url: e.target.value })} />
+              <input className={field} placeholder="Link text" aria-label="Custom link label" value={custom.label} onChange={(e) => setCustom({ ...custom, label: e.target.value })} />
+              <div className="flex justify-end"><Button type="submit" size="sm" variant="outline" disabled={!custom.label.trim() || !custom.url.trim()}>Add to Menu</Button></div>
+            </form>
           </details>
-          <div className="space-y-2 rounded-lg border border-border bg-card p-3">
-            <p className="text-sm font-bold">Custom Link</p>
-            <input className={field} placeholder="Label" aria-label="Custom link label" value={custom.label} onChange={(e) => setCustom({ ...custom, label: e.target.value })} />
-            <input className={field} placeholder="/latest or https://…" aria-label="Custom link address" value={custom.url} onChange={(e) => setCustom({ ...custom, url: e.target.value })} />
-            <Button size="sm" className="w-full" disabled={!custom.label.trim() || !custom.url.trim()} onClick={() => { add({ label: custom.label.trim(), url: custom.url.trim() }); setCustom({ label: "", url: "" }); }}><Plus className="h-3.5 w-3.5" /> Add to Menu</Button>
-          </div>
         </aside>
 
-        <section className="space-y-2">
+        <section className="min-w-0 space-y-2">
+          <h3 className="font-bold text-foreground">Menu structure</h3>
+          <p className="text-xs text-muted-foreground">Drag to reorder. Click an item to rename it, move it{loc === "primary" ? ", place it under another item" : ""} or remove it.</p>
           {items.length === 0 && (
-            <div className="rounded-lg border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+            <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
               <p>{loc === "primary" ? "The header currently shows your categories automatically." : "The footer currently shows the standard links automatically."}</p>
               <Button size="sm" className="mt-3" onClick={loadCurrent}><Download className="h-3.5 w-3.5" /> Load current website links to edit</Button>
-              <p className="mt-2 text-xs">Or add pages, categories or links from the left.</p>
             </div>
           )}
           {items.map((it, i) => (
-            <div key={it.id} data-drop-top={i}
-              onDragOver={(e) => { if (drag && !drag.includes(":")) { e.preventDefault(); setOver(String(i)); } }}
-              onDrop={(e) => { if (drag && !drag.includes(":")) { e.preventDefault(); dropTop(i); } }}
-              className={`rounded-lg border bg-card p-3 transition-all ${over === String(i) && drag !== String(i) ? "border-accent ring-2 ring-accent/30" : "border-border"} ${drag === String(i) ? "opacity-40" : ""}`}>
-              <div className="flex flex-wrap items-center gap-2">
-                <span draggable title="Drag to reorder" aria-hidden {...touchDrag(String(i))}
-                  onDragStart={(e) => { setDrag(String(i)); e.dataTransfer.effectAllowed = "move"; }}
-                  onDragEnd={() => { setDrag(null); setOver(null); }}
-                  className="cursor-grab p-1 text-muted-foreground active:cursor-grabbing"><GripVertical className="h-5 w-5" /></span>
-                <span className="w-5 text-center text-xs font-bold text-muted-foreground">{i + 1}</span>
-                <input className={`${field} min-w-[9rem] w-40 flex-1 font-semibold`} aria-label="Menu label" value={it.label} onChange={(e) => update(i, { label: e.target.value })} />
-                <input className={`${field} min-w-[9rem] w-48 flex-1`} aria-label="Menu address" value={it.url} onChange={(e) => update(i, { url: e.target.value })} />
-                <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={it.enabled!==false} onChange={e=>update(i,{enabled:e.target.checked})}/>Enabled</label>
-                <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={it.newTab===true} onChange={e=>update(i,{newTab:e.target.checked})}/>New tab</label>
-                {loc === "primary" && (
-                  <Button size="sm" variant={it.mega ? "default" : "outline"} onClick={() => update(i, { mega: !it.mega })} title="Show sub-items as a large mega menu"><LayoutGrid className="h-3.5 w-3.5" /> {it.mega ? "Mega" : "Normal"}</Button>
-                )}
-                <Button size="icon" variant="ghost" aria-label="Move up" onClick={() => commit(move(items, i, -1))}><ArrowUp className="h-4 w-4" /></Button>
-                <Button size="icon" variant="ghost" aria-label="Move down" onClick={() => commit(move(items, i, 1))}><ArrowDown className="h-4 w-4" /></Button>
-                <Button size="icon" variant="ghost" aria-label="Remove" className="text-destructive" onClick={() => commit(items.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
-              </div>
-              {loc === "primary" && (
-                <div className="mt-2 space-y-2 border-l-2 border-border pl-3">
-                  {it.children.map((c, ci) => (
-                    <div key={c.id} data-drop-sub={`${i}:${ci}`}
-                      onDragOver={(e) => { if (drag?.startsWith(`${i}:`)) { e.preventDefault(); e.stopPropagation(); setOver(`${i}:${ci}`); } }}
-                      onDrop={(e) => { if (drag?.startsWith(`${i}:`)) { e.preventDefault(); e.stopPropagation(); dropSub(i, ci); } }}
-                      className={`flex flex-wrap items-center gap-2 rounded-md ${over === `${i}:${ci}` && drag !== `${i}:${ci}` ? "ring-2 ring-accent/30" : ""} ${drag === `${i}:${ci}` ? "opacity-40" : ""}`}>
-                      <span draggable title="Drag to reorder" aria-hidden {...touchDrag(`${i}:${ci}`)}
-                        onDragStart={(e) => { e.stopPropagation(); setDrag(`${i}:${ci}`); e.dataTransfer.effectAllowed = "move"; }}
-                        onDragEnd={() => { setDrag(null); setOver(null); }}
-                        className="cursor-grab text-muted-foreground active:cursor-grabbing"><GripVertical className="h-4 w-4" /></span>
-                      <CornerDownRight className="h-4 w-4 text-muted-foreground" />
-                      <input className={`${field} min-w-[8rem] w-36 flex-1`} aria-label="Sub-item label" value={c.label} onChange={(e) => update(i, { children: it.children.map((x, k) => (k === ci ? { ...x, label: e.target.value } : x)) })} />
-                      <input className={`${field} min-w-[8rem] w-44 flex-1`} aria-label="Sub-item address" value={c.url} onChange={(e) => update(i, { children: it.children.map((x, k) => (k === ci ? { ...x, url: e.target.value } : x)) })} />
-                      <Button size="icon" variant="ghost" aria-label="Move sub-item up" onClick={() => update(i, { children: move(it.children, ci, -1) })}><ArrowUp className="h-4 w-4" /></Button>
-                      <Button size="icon" variant="ghost" aria-label="Remove sub-item" className="text-destructive" onClick={() => update(i, { children: it.children.filter((_, k) => k !== ci) })}><Trash2 className="h-4 w-4" /></Button>
+            <div key={it.id} className="space-y-1.5">
+              <div data-drop-top={i}
+                onDragOver={(e) => { if (drag && !drag.includes(":")) { e.preventDefault(); setOver(String(i)); } }}
+                onDrop={(e) => { if (drag && !drag.includes(":")) { e.preventDefault(); dropTop(i); } }}
+                className={`rounded-md border bg-card ${over === String(i) && drag !== String(i) ? "border-accent ring-2 ring-accent/30" : "border-border"} ${drag === String(i) ? "opacity-40" : ""}`}>
+                {bar(it,
+                  <span draggable title="Drag to reorder" aria-hidden {...touchDrag(String(i))}
+                    onDragStart={(e) => { setDrag(String(i)); e.dataTransfer.effectAllowed = "move"; }}
+                    onDragEnd={() => { setDrag(null); setOver(null); }} className={gripClass}><GripVertical className="h-5 w-5" /></span>,
+                  <>
+                    {fields(it, (p) => update(i, p))}
+                    {loc === "primary" && it.children.length > 0 && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!it.mega} onChange={(e) => update(i, { mega: e.target.checked })} /> Show sub-items in a wide panel</label>}
+                    <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                      <Button size="sm" variant="outline" disabled={i === 0} onClick={() => commit(move(items, i, -1))}><ArrowUp className="h-3.5 w-3.5" /> Up</Button>
+                      <Button size="sm" variant="outline" disabled={i === items.length - 1} onClick={() => commit(move(items, i, 1))}><ArrowDown className="h-3.5 w-3.5" /> Down</Button>
+                      {loc === "primary" && i > 0 && <Button size="sm" variant="outline" onClick={() => commit(nestMenuItem(items, i))}>Under {items[i - 1]?.label || "previous item"}</Button>}
+                      {loc === "primary" && <Button size="sm" variant="outline" onClick={() => { const id = menuId(); update(i, { children: [...it.children, { id, label: "New item", url: "/" }] }); setOpenId(id); }}><Plus className="h-3.5 w-3.5" /> Sub-item</Button>}
+                      {removeButton(() => commit(items.filter((_, j) => j !== i)))}
                     </div>
-                  ))}
-                  <Button size="sm" variant="ghost" onClick={() => update(i, { children: [...it.children, { id: menuId(), label: "New item", url: "/" }] })}><Plus className="h-3.5 w-3.5" /> Add sub-item</Button>
+                  </>)}
+              </div>
+              {loc === "primary" && it.children.map((c, ci) => (
+                <div key={c.id} data-drop-sub={`${i}:${ci}`}
+                  onDragOver={(e) => { if (drag?.startsWith(`${i}:`)) { e.preventDefault(); setOver(`${i}:${ci}`); } }}
+                  onDrop={(e) => { if (drag?.startsWith(`${i}:`)) { e.preventDefault(); dropSub(i, ci); } }}
+                  className={`ml-6 rounded-md border bg-card sm:ml-10 ${over === `${i}:${ci}` && drag !== `${i}:${ci}` ? "border-accent ring-2 ring-accent/30" : "border-border"} ${drag === `${i}:${ci}` ? "opacity-40" : ""}`}>
+                  {bar(c,
+                    <span draggable title="Drag to reorder" aria-hidden {...touchDrag(`${i}:${ci}`)}
+                      onDragStart={(e) => { setDrag(`${i}:${ci}`); e.dataTransfer.effectAllowed = "move"; }}
+                      onDragEnd={() => { setDrag(null); setOver(null); }} className={gripClass}><GripVertical className="h-5 w-5" /></span>,
+                    <>
+                      {fields(c, (p) => patchSub(i, ci, p))}
+                      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                        <Button size="sm" variant="outline" disabled={ci === 0} onClick={() => update(i, { children: move(it.children, ci, -1) })}><ArrowUp className="h-3.5 w-3.5" /> Up</Button>
+                        <Button size="sm" variant="outline" disabled={ci === it.children.length - 1} onClick={() => update(i, { children: move(it.children, ci, 1) })}><ArrowDown className="h-3.5 w-3.5" /> Down</Button>
+                        <Button size="sm" variant="outline" onClick={() => commit(unnestMenuItem(items, i, ci))}>Out from under {it.label || "parent"}</Button>
+                        {removeButton(() => update(i, { children: it.children.filter((_, k) => k !== ci) }))}
+                      </div>
+                    </>)}
                 </div>
-              )}
+              ))}
             </div>
           ))}
-          <p className="text-xs text-muted-foreground">Click Save Changes below to apply. Menus stay the same when you switch header or footer designs.</p>
         </section>
       </div>
     </div>

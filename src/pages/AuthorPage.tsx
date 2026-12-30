@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, FileText, Eye } from "lucide-react";
 import SiteLayout from "@/components/SiteLayout";
 import NewsCard from "@/components/NewsCard";
-import { supabase } from "@/integrations/supabase/client";
+import { authorProfileOptions } from "@/lib/authorProfile";
 import { useAuthorPosts } from "@/hooks/useNews";
 import { toNepaliDigits, totalViews } from "@/lib/news";
 
@@ -11,17 +11,8 @@ const ROLE_NP: Record<string, string> = { superadmin: "प्रधान सम
 
 const AuthorPage = () => {
   const { id } = useParams<{ id: string }>();
-  const { data: profile, isLoading } = useQuery({
-    queryKey: ["author-profile", id],
-    enabled: !!id,
-    queryFn: async () => {
-      const { data } = await supabase.rpc("author_profile", { _id: id! });
-      return data?.[0] ?? null;
-    },
-  });
+  const { data: profile, isLoading } = useQuery({ ...authorProfileOptions(id ?? ""), enabled: !!id });
   const { data: posts = [] } = useAuthorPosts(id);
-
-  useTitle(profile?.username);
 
   if (!isLoading && !profile) {
     return (
@@ -77,9 +68,5 @@ const AuthorPage = () => {
     </SiteLayout>
   );
 };
-
-function useTitle(name?: string | null | undefined) {
-  if (typeof document !== "undefined" && name) document.title = `${name} — लेखक`;
-}
 
 export default AuthorPage;

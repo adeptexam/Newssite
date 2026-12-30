@@ -1,0 +1,1 @@
+REVOKE SELECT (manual_views_cap) ON public.posts FROM authenticated;

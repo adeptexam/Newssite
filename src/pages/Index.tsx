@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import SiteLayout from "@/components/SiteLayout";
+import { HomeSkeleton } from "@/components/Skeletons";
 import MainNewsSection from "@/components/MainNewsSection";
 import CategorySection, { SECTION_LAYOUTS, type SectionLayout } from "@/components/CategorySection";
 import LatestNewsRow from "@/components/LatestNewsRow";
@@ -7,14 +8,13 @@ import VideoNewsSection from "@/components/VideoNewsSection";
 import WebStoriesSection from "@/components/WebStoriesSection";
 import ProvinceNews from "@/components/ProvinceNews";
 import EmptyNewsroom from "@/components/EmptyNewsroom";
-import AdSlot from "@/components/PromoSlot";
-import { Button } from "@/components/ui/button";
+import AdSlot from "@/components/ads/AdSlot";
 import MoreCategoryNews from "@/components/MoreCategoryNews";
 import { useCategories, usePublishedPosts, useRootCategoryId } from "@/hooks/useNews";
 import { orderGroups, useHomepageSections } from "@/hooks/useHomepageSections";
 
 const Index = () => {
-  const { data: posts = [], isLoading, isError, refetch } = usePublishedPosts();
+  const { data: posts = [], isLoading } = usePublishedPosts();
   const { data: categories = [] } = useCategories();
   const rootIdOf = useRootCategoryId();
 
@@ -43,22 +43,12 @@ const Index = () => {
       <main className={`container mx-auto px-4 py-6 lg:py-8 ${isLoading ? "min-h-[100svh]" : ""}`}>
         <h1 className="sr-only">RONB Update — नेपालका ताजा समाचार</h1>
         {isLoading && (
-          <div className="space-y-8" role="status" aria-label="समाचार लोड हुँदैछ">
-            <div className="mx-auto h-20 max-w-4xl rounded-md bg-muted animate-pulse" />
-            <div className="aspect-[16/9] rounded-md bg-muted animate-pulse sm:aspect-[21/9]" />
-          </div>
+          <HomeSkeleton />
         )}
 
-        {isError && (
-          <div role="alert" className="py-12 text-center">
-            <p className="mb-4 text-nav-ink">समाचार लोड हुन सकेन।</p>
-            <Button variant="outline" onClick={() => refetch()}>फेरि प्रयास गर्नुहोस्</Button>
-          </div>
-        )}
+        {!isLoading && posts.length === 0 && <EmptyNewsroom />}
 
-        {!isLoading && !isError && posts.length === 0 && <EmptyNewsroom />}
-
-        {!isLoading && !isError && posts.length > 0 && (
+        {!isLoading && posts.length > 0 && (
           <div className="min-w-0">
               <MainNewsSection posts={featured} />
               <AdSlot slot="home_top" className="my-6" />
@@ -78,6 +68,7 @@ const Index = () => {
         )}
       </main>
 
+      {!isLoading && (<>
       <div className="container mx-auto px-4 py-2">
         <AdSlot slot="home_mid" />
       </div>
@@ -102,6 +93,7 @@ const Index = () => {
       )}
 
       <MoreCategoryNews groups={byCategory} />
+      </>)}
 
       <div className="container mx-auto px-4 pb-8">
         <AdSlot slot="footer" />

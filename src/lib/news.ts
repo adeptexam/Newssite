@@ -1,4 +1,3 @@
-import { categoryPhotography } from "./categoryPhotography";
 import { BRAND } from "./brand";
 
 export type PostStatus = "draft" | "published" | "scheduled";
@@ -19,6 +18,10 @@ export interface CategoryNode extends Category {
 }
 
 export interface Post {
+  meta_title?: string | null | undefined;
+  meta_description?: string | null | undefined;
+  optimization_data?: unknown;
+  optimization_status?: string | undefined;
   audio_url?: string | null | undefined;
   video_url?: string | null | undefined;
   audio_status?: string | null | undefined;
@@ -37,6 +40,7 @@ export interface Post {
   is_breaking: boolean;
   /** Recorded + manual views; the raw parts are superadmin-only. */
   total_views?: number | null | undefined;
+  attachments?: Array<{ name: string; url: string; type: string }> | null | undefined;
   is_sample?: boolean | undefined;
   source_name?: string | null | undefined;
   source_url?: string | null | undefined;
@@ -117,8 +121,3 @@ export function totalViews(post: { total_views?: number | null | undefined }): n
 }
 
 export const FALLBACK_IMAGE = BRAND.featuredImage;
-
-/** Demo placeholders become credited Nepal file photos; original uploads stay untouched. */
-export function storyImage(post: Parameters<typeof categoryPhotography>[0]): string {
-  return categoryPhotography(post)?.url || post.image_url || FALLBACK_IMAGE;
-}

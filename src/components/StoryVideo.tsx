@@ -27,7 +27,7 @@ export default function StoryVideo({ url, poster, title, autoPlay = false, class
     if (!started) {
       return (
         <button type="button" onClick={() => setStarted(true)} aria-label={`भिडियो हेर्नुहोस्: ${title}`} className={`${box} group`}>
-          <img src={poster || `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`} alt="" className="h-full w-full object-cover" />
+          <img src={poster || `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`} alt={title ? `${title} — भिडियो` : "भिडियो"} loading="lazy" decoding="async" className="h-full w-full object-cover" />
           <span className="absolute inset-0 grid place-items-center"><span className="grid h-16 w-16 place-items-center rounded-full bg-accent text-accent-foreground shadow-lg transition-transform group-hover:scale-110"><Play className="ml-1 h-7 w-7 fill-current" /></span></span>
         </button>
       );

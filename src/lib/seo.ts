@@ -1,12 +1,8 @@
-/** Small helpers that keep per-page head tags (canonical, JSON-LD) in sync. */
-function siteOrigin() {
-  const configured = import.meta.env["VITE_SITE_URL"] || (typeof process !== "undefined" ? process.env["SITE_URL"] : undefined);
-  if (configured) return String(configured).replace(/\/$/, "");
-  if (typeof window !== "undefined") return window.location.origin;
-  return "http://127.0.0.1:8080";
-}
-
-export const SITE_URL = siteOrigin();
+import { BRAND } from "./brand";
+import type { Post } from "./news";
+import { readOptimization } from "./articleOptimization";
+/** Shared route metadata and legacy static-page helpers. */
+export const SITE_URL = "https://newsify-your-spot.lovable.app";
 
 export function setCanonical(path: string) {
   let el = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
@@ -15,14 +11,14 @@ export function setCanonical(path: string) {
     el.rel = "canonical";
     document.head.appendChild(el);
   }
-  el.href = siteOrigin() + path;
+  el.href = SITE_URL + path;
   let og = document.head.querySelector('meta[property="og:url"]');
   if (!og) {
     og = document.createElement("meta");
     og.setAttribute("property", "og:url");
     document.head.appendChild(og);
   }
-  og.setAttribute("content", siteOrigin() + path);
+  og.setAttribute("content", SITE_URL + path);
 }
 
 /** Replaces the page-level structured data block. Pass null to remove it. */
@@ -67,7 +63,8 @@ export function newsArticleSchema(a: ArticleInput) {
       image: a.image ? [a.image] : undefined,
       datePublished: a.publishedAt || undefined,
       dateModified: a.updatedAt || a.publishedAt || undefined,
-      inLanguage: "ne",
+      inLanguage: "ne-NP",
+      contentLocation: { "@type": "Place", name: "Nepal" },
       mainEntityOfPage: { "@type": "WebPage", "@id": url },
       articleSection: a.category?.name_np,
       author: {
@@ -87,4 +84,43 @@ export function newsArticleSchema(a: ArticleInput) {
       itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: c.item })),
     },
   ];
+}
+
+export type ArticleHeadInput = Pick<Post, "title" | "slug" | "meta_title" | "meta_description" | "excerpt" | "content" | "image_url" | "published_at" | "updated_at" | "author_name" | "author_id" | "categories" | "source_url" | "seo_keywords" | "optimization_data">;
+
+export function articleHead(post: ArticleHeadInput) {
+  const data = readOptimization(post.optimization_data);
+  const t = data?.technical;
+  const title = `${post.meta_title || post.title} | ${BRAND.name}`;
+  const description = post.meta_description || post.excerpt || post.title;
+  const url = `${SITE_URL}/post/${post.slug}`;
+  const schemas = newsArticleSchema({ title: post.title, slug: post.slug, excerpt: description,
+    image: post.image_url, publishedAt: post.published_at, updatedAt: post.updated_at,
+    author: t?.author_name || post.author_name || BRAND.name, authorId: post.author_id, category: post.categories,
+    publisherName: t?.publisher_name || BRAND.name, publisherLogo: BRAND.logo });
+  const article = schemas[0];
+  const citation = t?.citation || post.source_url;
+  const structured = { ...article, "@type": data?.schema_type ?? "NewsArticle", headline: t?.headline || post.title, description: t?.description || description,
+    inLanguage: t?.language || (/[\u0900-\u097f]/.test(post.content ?? post.title) ? "ne" : "en"),
+    keywords: (post.seo_keywords ?? []).join(", "),
+    ...(citation && /^https?:\/\//.test(citation) ? { citation } : {}),
+    ...(data ? { mentions: [...data.people.map((name) => ({ "@type": "Person", name })), ...data.organizations.map((name) => ({ "@type": "Organization", name })), ...data.locations.map((name) => ({ "@type": "Place", name }))] } : {}),
+  };
+  const breadcrumb = schemas[1];
+  const crumbs = breadcrumb && "itemListElement" in breadcrumb ? breadcrumb.itemListElement : undefined;
+  const structuredCrumbs = { ...breadcrumb, itemListElement: crumbs?.map((c, i) => ({ ...c,
+    name: i === 0 ? t?.home_label || c.name : i === 1 && post.categories ? t?.category_label || c.name : c.name,
+  })) };
+  return {
+    meta: [{ title }, { name: "description", content: description }, { property: "og:title", content: t?.og_title || title },
+      { property: "og:description", content: t?.og_description || description }, { property: "og:type", content: "article" },
+      { property: "og:url", content: url }, { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: t?.twitter_title || title }, { name: "twitter:description", content: t?.twitter_description || description },
+      ...(post.image_url?.startsWith("https://") ? [{ property: "og:image", content: post.image_url }, { name: "twitter:image", content: post.image_url }] : []),
+      ...(post.published_at ? [{ property: "article:published_time", content: post.published_at }] : []),
+      ...(post.updated_at ? [{ property: "article:modified_time", content: post.updated_at }] : []),
+    ],
+    links: [{ rel: "canonical", href: url }],
+    scripts: [{ type: "application/ld+json", children: JSON.stringify([structured, structuredCrumbs]).replace(/</g, "\\u003c") }],
+  };
 }

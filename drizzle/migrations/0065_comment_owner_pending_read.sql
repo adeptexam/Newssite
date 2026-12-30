@@ -1,0 +1,1 @@
+CREATE POLICY "Readers see their own held comments" ON public.post_comments FOR SELECT TO authenticated USING (auth.uid()=user_id);

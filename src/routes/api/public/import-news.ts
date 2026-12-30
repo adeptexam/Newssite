@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-/** Called every 30 minutes by the database scheduler. The caller must send the private job token. */
+/** Bounded scheduled import. The caller must send the private job token. */
 export const Route = createFileRoute("/api/public/import-news")({
   server: {
     handlers: {
@@ -12,7 +12,8 @@ export const Route = createFileRoute("/api/public/import-news")({
         const { importFeeds } = await import("@/lib/edge/fetch-news.server");
         try {
           const result = await importFeeds(supabaseAdmin as never);
-          return Response.json({ inserted: result.inserted, skipped: result.skipped, sources: result.report.length });
+          // Keep this run dedicated to fresh stories; old-story upgrades are a separate owner action.
+          return Response.json({ inserted: result.inserted, skipped: result.skipped, report: result.report, sources: result.report.length });
         } catch (e) {
           console.error("scheduled import failed", e instanceof Error ? e.message : e);
           return Response.json({ error: "Import failed" }, { status: 500 });

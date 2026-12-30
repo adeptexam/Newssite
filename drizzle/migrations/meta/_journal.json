@@ -330,6 +330,167 @@
       "when": 1795368296020,
       "tag": "0046_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1795539834904,
+      "tag": "0047_auto_views_engine",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1795539906931,
+      "tag": "0048_views_rotation",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1795539974009,
+      "tag": "0049_merged_sources",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795540753304,
+      "tag": "0050_attachments_and_source_options",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1795540917609,
+      "tag": "0051_grant_attachments",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1795540934507,
+      "tag": "0052_revoke_cap_read",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1795571137740,
+      "tag": "0053_secure_reader_feeling_switching",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1795571665403,
+      "tag": "0054_deny_anonymous_reader_feeling_rows",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1795574615195,
+      "tag": "0055_comment_votes_and_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1795595025184,
+      "tag": "0056_comment_tone_and_one_per_post",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1795597142584,
+      "tag": "0057_gemini_key_pool",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1795597449346,
+      "tag": "0058_ai_key_provider",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1795598151795,
+      "tag": "0059_ai_usage_and_comment_autoapprove",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1795599032680,
+      "tag": "0060_draft_upgrade_marker",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1795659977099,
+      "tag": "0061_guest_article_reactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1795662337973,
+      "tag": "0062_article_optimization_engines",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1795662544389,
+      "tag": "0063_optimization_publication_readiness",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1795747037705,
+      "tag": "0064_trusted_admin_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1795747411601,
+      "tag": "0065_comment_owner_pending_read",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1795924702323,
+      "tag": "0066_lock_role_oracles_and_comment_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1795974109342,
+      "tag": "0067_elevenlabs_story_audio",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796002277775,
+      "tag": "0068_queue_story_audio",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796486437725,
+      "tag": "0069_story_audio_queue",
+      "breakpoints": true
     }
   ]
 }

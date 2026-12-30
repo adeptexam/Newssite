@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import DOMPurify from "dompurify";
+import { sanitizeHtml, toHtml } from "@/lib/newsHtml";
+export { sanitizeHtml, toHtml } from "@/lib/newsHtml";
 import {
   Bold, Italic, Underline, Strikethrough, List, ListOrdered, Quote, Link2, Unlink,
   Image as ImageIcon, Undo2, Redo2, Code2, Eraser, AlignLeft, AlignCenter, AlignRight, AlignJustify,
@@ -12,32 +13,6 @@ import { toast } from "sonner";
 import { BLOCKS } from "@/lib/editorBlocks";
 import { askForm, EditorDialogHost } from "@/components/editor/MediaDialogs";
 import EditorToolbar, { type ToolbarApi } from "@/components/editor/EditorToolbar";
-
-export const sanitizeHtml = (html: string) =>
-  DOMPurify.sanitize(html, {
-    ALLOWED_TAGS: [
-      "p","br","strong","b","em","i","u","s","sub","sup","mark","h1","h2","h3","h4","h5","h6","ul","ol","li",
-      "blockquote","a","img","figure","figcaption","hr","span","div","code","pre",
-      "table","thead","tbody","tr","th","td","iframe","details","summary","video","source",
-    ],
-    ALLOWED_ATTR: [
-      "href","target","rel","src","alt","title","class","style","loading","id","open",
-      "allow","allowfullscreen","frameborder","width","height","controls","preload","playsinline","poster","type",
-    ],
-    ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|tel:|#|data:image\/)/i,
-  });
-
-/** Plain text (legacy posts) → paragraphs. */
-export const toHtml = (value?: string | null | undefined) => {
-  const raw = (value ?? "").trim();
-  if (!raw) return "";
-  if (/<\/?[a-z][\s\S]*>/i.test(raw)) return sanitizeHtml(raw);
-  return raw
-    .split(/\n{2,}/)
-    .filter(Boolean)
-    .map((p) => `<p>${p.replace(/\n/g, "<br />")}</p>`)
-    .join("");
-};
 
 interface Props {
   value: string;

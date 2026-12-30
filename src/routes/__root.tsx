@@ -11,7 +11,8 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
-import "@/lib/fonts";
+import muktaBody from "@fontsource/mukta/files/mukta-devanagari-400-normal.woff2?url";
+import tekoHeadline from "@fontsource/teko/files/teko-devanagari-700-normal.woff2?url";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -36,14 +37,37 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: TITLE },
       { name: "description", content: DESCRIPTION },
       { name: "author", content: "RONB Update" },
+      { name: "google-site-verification", content: "pnzAPNjx93smHKkrBJeWSjee3O-Rq59k9UChawQC5Mw" },
       { property: "og:title", content: TITLE },
       { property: "og:description", content: DESCRIPTION },
       { property: "og:site_name", content: "RONB Update" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:locale", content: "ne_NP" },
+      { property: "og:locale:alternate", content: "en_US" },
+      { name: "geo.region", content: "NP" },
+      { name: "geo.placename", content: "Kathmandu, Nepal" },
+      { name: "content-language", content: "ne-NP" },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "NewsMediaOrganization",
+          name: "RONB Update",
+          url: "https://newsify-your-spot.lovable.app",
+          logo: "https://newsify-your-spot.lovable.app/favicon.png",
+          areaServed: { "@type": "Country", name: "Nepal" },
+          knowsLanguage: ["ne", "en"],
+          address: { "@type": "PostalAddress", addressLocality: "Kathmandu", addressCountry: "NP" },
+        }),
+      },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      { rel: "preload", as: "font", type: "font/woff2", href: tekoHeadline, crossOrigin: "anonymous" },
+      { rel: "preload", as: "font", type: "font/woff2", href: muktaBody, crossOrigin: "anonymous" },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       {
         rel: "alternate",

@@ -44,7 +44,8 @@ type Props = {
 export default function LayoutPreview({ row, categoryName, categorySlug, onClose, onApply }: Props) {
   const [layout, setLayout] = useState("grid");
   useEffect(() => { if (row) setLayout(row.layout_type); }, [row]);
-  const { data: posts = [], isLoading } = usePostsByCategory(row ? categorySlug : undefined);
+  const { data, isLoading } = usePostsByCategory(row ? categorySlug : undefined);
+  const posts = data?.posts ?? [];
   const meta = SECTION_LAYOUT_META.find((l) => l.id === layout);
 
   return (

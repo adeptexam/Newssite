@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
-import AdminOldDrafts from "@/pages/admin/AdminOldDrafts";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** Old Drafts now lives in All Posts → Draft. */
 export const Route = createFileRoute("/admin/old-drafts")({
-  component: AdminOldDrafts,
+  beforeLoad: () => { throw redirect({ to: "/admin/posts" }); },
 });

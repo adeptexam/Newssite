@@ -2,10 +2,19 @@ import { Component, type ReactNode } from "react";
 import { RefreshCw, Home } from "lucide-react";
 
 export const CHUNK_RELOAD_KEY = "ok:chunk-reload";
-export const isChunkError = (e: unknown) =>
-  /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError|Loading chunk/i.test(
-    String((e as Error)?.message ?? e ?? ""),
-  );
+/**
+ * True only for this site's own code files failing to load (stale code after an update).
+ * A third-party file (a CDN script, the newsreader's voice engine) failing must never reload the page.
+ */
+export const isChunkError = (e: unknown) => {
+  const msg = String((e as Error)?.message ?? e ?? "");
+  if (!/Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError|Loading chunk/i.test(msg)) return false;
+  const url = msg.match(/https?:\/\/[^\s'")]+/)?.[0];
+  if (url && typeof window !== "undefined") {
+    try { if (new URL(url).origin !== window.location.origin) return false; } catch { /* unparsable: treat as ours */ }
+  }
+  return true;
+};
 
 /** Reload at most once per session window; returns false when the one reload was already used. */
 export function reloadOnce(): boolean {

@@ -27,7 +27,7 @@ const CategoryStory = ({ post, featured = false }: { post: Post; featured?: bool
         {post.excerpt && <p className={`mt-3 text-body ${featured ? "line-clamp-3 text-base leading-relaxed" : "line-clamp-2 text-sm leading-relaxed"}`}>{post.excerpt}</p>}
         <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground ${featured ? "mt-5" : "mt-auto pt-3 sm:pt-4"}`}>
           {featured && <span className="font-semibold text-nav-brand">{displayAuthor(post)}</span>}
-          <span className="inline-flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" />{timeAgoNp(post.published_at ?? post.created_at)}</span>
+          <span suppressHydrationWarning className="inline-flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" />{timeAgoNp(post.published_at ?? post.created_at)}</span>
         </div>
         {featured && <Link to={href} className="mt-5 inline-flex items-center gap-2 border-b-2 border-accent pb-1 text-sm font-bold text-nav-brand">पूरा समाचार <ArrowUpRight className="h-4 w-4" /></Link>}
       </div>

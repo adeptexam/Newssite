@@ -1,5 +1,6 @@
 import { Search, Menu, LayoutDashboard, LogIn, LogOut, ChevronDown, ArrowUpRight, UserRound, CalendarDays, House, X, ArrowRight, ChevronRight, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useHydrated } from "@tanstack/react-router";
 import { Link, NavLink, useLocation, useNavigate } from "@/lib/router-compat";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import SearchAlertBell from "./SearchAlertBell";
@@ -10,54 +11,82 @@ import { useAuth } from "@/hooks/useAuth";
 import BrandLogo from "./BrandLogo";
 import { BRAND } from "@/lib/brand";
 import { useSiteSettings } from "@/hooks/useSettings";
-import { HEADER_LAYOUT_KEY, resolveHeaderLayout } from "@/lib/siteLayouts";
 import { useLayoutOptions } from "@/hooks/useLayoutOptions";
 import { useStickyMenu } from "@/hooks/useStickyMenu";
-import { MENUS_KEY, isInternal, isSafeMenuUrl, parseMenus, usePreviewMenus } from "@/lib/menus";
-import { useResolvedAppearance } from "@/hooks/useAppearance";
-import { appearanceLayout } from "@/lib/appearance";
+import { MENUS_KEY, isInternal, isSafeMenuUrl } from "@/lib/menus";
 import { catalogueMenus } from "@/lib/menuCatalogue";
+import { categoryDirectory } from "@/lib/categoryWorkflow";
 
-type NavItem = { id: string; label: string; url: string; mega: boolean; children: { id: string; label: string; url: string }[] };
+type NavItem = { id: string; label: string; url: string; newTab?: boolean | undefined; mega: boolean; children: { id: string; label: string; url: string; newTab?: boolean | undefined }[] };
 
 const Header = () => {
+  const hydrated = useHydrated();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [railHidden, setRailHidden] = useState(false);
   const categoryRail = useRef<HTMLDivElement>(null);
+  const lastScrollY = useRef(0);
   const { data: categories = [] } = useCategoryTree();
   const { user, canAccessNewsroom: isStaff, signOut } = useAuth();
-  const { sticky: browserSticky } = useStickyMenu();
-  const appearance = useResolvedAppearance("header");
-  const sticky = appearance?.sticky ?? browserSticky;
+  const { sticky } = useStickyMenu();
   const { data: siteSettings } = useSiteSettings();
   const navigate = useNavigate();
   const location = useLocation();
-  // ?previewHeader=<id> lets the newsroom preview a design before saving it.
-  const layout = resolveHeaderLayout(appearance ? appearanceLayout("header", appearance.preset) : new URLSearchParams(location.search.replace(/^\?+/, "")).get("previewHeader") || siteSettings?.[HEADER_LAYOUT_KEY]);
-  const previewMenus = usePreviewMenus(location.search);
-  const legacyOpts = useLayoutOptions(location.search);
-  const opts = appearance?.options ?? legacyOpts;
-  const menuRaw = previewMenus ?? siteSettings?.[MENUS_KEY];
-  const customMenu = catalogueMenus(menuRaw, appearance?.menuId).primary.filter((m) => m.enabled !== false && isSafeMenuUrl(m.url));
-  const mobileMenu = catalogueMenus(menuRaw, appearance?.mobileMenuId).primary.filter((m) => m.enabled !== false && isSafeMenuUrl(m.url));
+  const opts = useLayoutOptions();
+  const customMenu = catalogueMenus(siteSettings?.[MENUS_KEY]).primary.filter((m) => m.enabled !== false && isSafeMenuUrl(m.url));
   // Admin menu wins; with no menu saved the header falls back to the category tree.
-  const navItems: NavItem[] = customMenu.length
+  // Shown while menu settings and categories are still loading, so the band is never empty.
+  const DEFAULT_NAV: NavItem[] = [["politics","राजनीति"],["national","राष्ट्रिय"],["world","विश्व"],["business","अर्थतन्त्र"],["sports","खेलकुद"],["entertainment","मनोरञ्जन"],["lifestyle","जीवनशैली"]].map(([slug,label]) => ({ id: `d-${slug}`, label: label!, url: `/category/${slug}`, mega: false, children: [] }));
+  const loadedNav: NavItem[] = customMenu.length
     ? customMenu.map((m) => ({ ...m, mega: !!m.mega, children: m.children.filter((c) => c.enabled !== false && isSafeMenuUrl(c.url)) }))
     : categories.slice(0, 7).map((c) => ({ id: c.id, label: c.name_np, url: `/category/${c.slug}`, mega: true, children: c.children.map((x) => ({ id: x.id, label: x.name_np, url: `/category/${x.slug}` })) }));
-  const railItems: NavItem[] = customMenu.length ? navItems : categories.map((c) => ({ id: c.id, label: c.name_np, url: `/category/${c.slug}`, mega: false, children: [] }));
-  const drawerItems = mobileMenu.length ? mobileMenu.map(m => ({...m, mega:!!m.mega, children:m.children.filter(c=>c.enabled!==false&&isSafeMenuUrl(c.url))})) : navItems;
-  const ItemLink = ({ url, className, children }: { url: string; className: string | ((s: { isActive: boolean }) => string); children: React.ReactNode }) =>
-    isInternal(url)
-      ? <NavLink to={url} className={className}>{children}</NavLink>
-      : <a href={url} target="_blank" rel="noopener noreferrer" className={typeof className === "function" ? className({ isActive: false }) : className}>{children}</a>;
+  const navItems: NavItem[] = loadedNav.length ? loadedNav : DEFAULT_NAV;
+  const railItems: NavItem[] = customMenu.length || !categories.length ? navItems : categories.map((c) => ({ id: c.id, label: c.name_np, url: `/category/${c.slug}`, mega: false, children: [] }));
+  const drawerItems = categoryDirectory(categories);
+  // Keep custom non-category links available in the all-category drawer too.
+  const extraLinks = customMenu.flatMap((m) => [m, ...m.children.filter((c) => c.enabled !== false && isSafeMenuUrl(c.url))]).filter((m) => m.url !== "/" && m.url !== "/latest" && !m.url.startsWith("/category/"));
+  const ItemLink = ({ url, newTab, className, children }: { url: string; newTab?: boolean | undefined; className: string | ((s: { isActive: boolean }) => string); children: React.ReactNode }) => {
+    // Outside links open in a new tab unless the menu says otherwise.
+    const tab = newTab ?? !isInternal(url) ? { target: "_blank", rel: "noopener noreferrer" } : {};
+    return isInternal(url)
+      ? <NavLink to={url} className={className} {...tab}>{children}</NavLink>
+      : <a href={url} className={typeof className === "function" ? className({ isActive: false }) : className} {...tab}>{children}</a>;
+  };
 
   useEffect(() => {
     setMenuOpen(false);
     setSearchOpen(false);
     setOpenGroup(null);
+    setRailHidden(false);
   }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!sticky) {
+      setRailHidden(false);
+      return;
+    }
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const y = window.scrollY;
+        const delta = y - lastScrollY.current;
+        if (y <= 72) setRailHidden(false);
+        else if (delta > 8) setRailHidden(true);
+        else if (delta < -6) setRailHidden(false);
+        lastScrollY.current = y;
+      });
+    };
+    lastScrollY.current = window.scrollY;
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.cancelAnimationFrame(frame);
+    };
+  }, [sticky]);
 
   useEffect(() => {
     const openSearch = (event: KeyboardEvent) => {
@@ -91,7 +120,10 @@ const Header = () => {
   };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `relative inline-flex h-12 shrink-0 items-center whitespace-nowrap border-b-[3px] px-3 pt-[3px] font-noto text-[19px] font-semibold leading-normal tracking-normal text-nav-paper transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-nav-brand-light sm:h-14 sm:px-3.5 ${isActive ? "border-nav-brand-light bg-nav-deep/40" : "border-transparent hover:border-nav-brand-light hover:bg-nav-deep/30"}`;
+    `relative inline-flex h-12 shrink-0 items-center whitespace-nowrap border-b-[3px] px-3 pt-[3px] font-noto text-[22px] font-semibold leading-normal tracking-normal text-nav-paper transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-nav-brand-light sm:h-14 sm:px-3.5 ${isActive ? "border-nav-brand-light bg-nav-deep/40" : "border-transparent hover:border-nav-brand-light hover:bg-nav-deep/30"}`;
+
+  const mobileNavLinkClass = ({ isActive }: { isActive: boolean }) =>
+    `relative inline-flex h-10 shrink-0 items-center whitespace-nowrap border-b-2 px-3 pt-[2px] font-noto text-[17px] font-semibold leading-none tracking-normal text-nav-paper transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-nav-brand-light ${isActive ? "border-nav-brand-light bg-nav-deep/35" : "border-transparent hover:border-nav-brand-light/70 hover:bg-nav-deep/25"}`;
 
   const accountLink = !opts.headerAccount ? null : (
     <Link
@@ -114,10 +146,9 @@ const Header = () => {
   );
 
   return (
-    <header className="contents" data-layout={layout} data-hide-search={opts.headerSearch ? undefined : ""}>
-      {/* Utility bar — date and account controls (hidden in split/compact, which show them inline) */}
-      {layout === "classic" && (
-        <div className="border-b border-nav-border bg-nav-canvas text-nav-ink">
+    <header className="contents" data-testid="public-header" data-hydrated={hydrated} data-hide-search={opts.headerSearch ? undefined : ""}>
+      {/* Utility bar — date and account controls */}
+        <div id="site-top" className="border-b border-nav-border bg-nav-canvas text-nav-ink">
           <div className="container mx-auto flex min-h-10 items-center justify-between gap-2 px-3 py-1 sm:min-h-12 sm:px-4">
             {datePill}
             <div className="flex shrink-0 items-center gap-1.5">
@@ -127,15 +158,13 @@ const Header = () => {
                   <Link to="/admin"><LayoutDashboard /> ड्यासबोर्ड</Link>
                 </Button>
               )}
-              {accountLink}
+              <span className="hidden md:inline-flex">{accountLink}</span>
             </div>
           </div>
         </div>
-      )}
 
       {/* Masthead */}
-      {layout === "classic" && (
-        <div className="border-b border-nav-border bg-nav-canvas">
+        <div className="hidden border-b border-nav-border bg-nav-canvas md:block">
           <div className="container mx-auto grid grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-1 px-3 py-1 sm:px-4 sm:pb-6 sm:pt-5">
             <div className="min-w-0">
               <Button type="button" variant="ghost" size="icon" onClick={() => setMenuOpen(true)} aria-label="मास्टहेड श्रेणी मेनु" className="h-10 w-10 text-nav-brand hover:bg-nav-muted md:hidden">
@@ -152,116 +181,39 @@ const Header = () => {
             </div>
           </div>
         </div>
-      )}
-
-      {layout === "split" && (
-        <div className="border-b border-nav-border bg-nav-canvas text-nav-ink">
-          <div className="container mx-auto flex items-center justify-between gap-3 px-3 py-2 sm:px-4 sm:py-3">
-            <div className="flex min-w-0 items-center gap-1">
-              <Button type="button" variant="ghost" size="icon" onClick={() => setMenuOpen(true)} aria-label="मास्टहेड श्रेणी मेनु" className="h-10 w-10 text-nav-brand hover:bg-nav-muted md:hidden">
-                <Menu className="h-5 w-5" />
-              </Button>
-              <Link to="/" aria-label={`${BRAND.name} — होमपेज`} className="[&_img]:max-h-14 sm:[&_img]:max-h-20"><BrandLogo /></Link>
-            </div>
-            <div className="flex shrink-0 flex-col items-end gap-2">
-              <div className="hidden sm:block">{datePill}</div>
-              <div className="flex items-center gap-1.5">
-                <Button type="button" variant="ghost" size="icon" onClick={() => setSearchOpen(true)} className="h-9 w-9 rounded-full text-nav-brand hover:bg-nav-muted lg:hidden" aria-label="खोज्नुहोस्"><Search className="h-4 w-4" /></Button>
-                <span className="hidden lg:inline-flex">{opts.headerAlerts && <SearchAlertBell />}</span>
-                {isStaff && opts.headerDashboard && (
-                  <Button asChild variant="ghost" size="sm" className="hidden h-8 rounded-full text-nav-ink hover:bg-nav-muted sm:inline-flex">
-                    <Link to="/admin"><LayoutDashboard /> ड्यासबोर्ड</Link>
-                  </Button>
-                )}
-                {accountLink}
-              </div>
-            </div>
+      {/* Phone command bar and swipeable category strip stay together while scrolling. */}
+      <div data-testid="mobile-navigation" className={`z-40 bg-nav-canvas md:hidden ${sticky ? "sticky top-0" : "relative"}`}>
+        <div className="relative z-10 border-b border-nav-border bg-nav-canvas"><div className="container mx-auto grid h-12 grid-cols-[1fr_auto_1fr] items-center gap-1 px-2">
+          <div className="flex items-center justify-start">
+            <Button type="button" variant="ghost" size="icon" onClick={() => setMenuOpen(true)} aria-label="मास्टहेड श्रेणी मेनु" aria-expanded={menuOpen} className="h-11 w-11 text-nav-brand hover:bg-nav-muted"><Menu className="h-5 w-5" /></Button>
           </div>
-        </div>
-      )}
-
-      {layout === "portal" && (
-        <div className="border-b border-nav-border bg-nav-canvas text-nav-ink">
-          <div className="container mx-auto flex items-center gap-3 px-3 py-2 sm:px-4 sm:py-3">
-            <Button type="button" variant="ghost" size="icon" onClick={() => setMenuOpen(true)} aria-label="मास्टहेड श्रेणी मेनु" className="h-10 w-10 shrink-0 text-nav-brand hover:bg-nav-muted md:hidden"><Menu className="h-5 w-5" /></Button>
-            <Link to="/" aria-label={`${BRAND.name} — होमपेज`} className="shrink-0 [&_img]:max-h-12 sm:[&_img]:max-h-16"><BrandLogo compact /></Link>
-            <form onSubmit={submitSearch} className="ok-header-search relative mx-auto hidden w-full max-w-xl md:block" role="search">
-              <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-nav-brand" />
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="समाचार, विषय वा लेखक खोज्नुहोस्…" aria-label="समाचार खोज्नुहोस्" className="h-11 w-full rounded-full border border-nav-border bg-card pl-11 pr-4 text-sm text-nav-ink outline-hidden focus:ring-2 focus:ring-nav-brand/25" />
-            </form>
-            <div className="ml-auto flex shrink-0 items-center gap-1.5">
-              <div className="hidden xl:block">{datePill}</div>
-              <Button type="button" variant="ghost" size="icon" onClick={() => setSearchOpen(true)} className="h-9 w-9 rounded-full text-nav-brand hover:bg-nav-muted md:hidden" aria-label="खोज्नुहोस्"><Search className="h-4 w-4" /></Button>
-              <span className="hidden lg:inline-flex">{opts.headerAlerts && <SearchAlertBell />}</span>
-              {isStaff && opts.headerDashboard && <Button asChild variant="ghost" size="sm" className="hidden h-8 rounded-full text-nav-ink hover:bg-nav-muted lg:inline-flex"><Link to="/admin"><LayoutDashboard /> ड्यासबोर्ड</Link></Button>}
-              {accountLink}
-            </div>
+          <Link to="/" aria-label={`${BRAND.name} — होमपेज`} className="flex min-h-11 min-w-0 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:ring-nav-brand"><BrandLogo compact /></Link>
+          <div className="flex shrink-0 items-center justify-end">
+            {opts.headerSearch && <Button type="button" variant="ghost" size="icon" onClick={() => setSearchOpen(true)} aria-label="खोज्नुहोस्" className="h-11 w-11 text-nav-brand hover:bg-nav-muted"><Search className="h-5 w-5" /></Button>}
+            {opts.headerAccount && <Link to={user ? "/profile" : "/auth"} aria-label={user ? "मेरो खाता" : "लगइन"} className="grid h-11 w-11 place-items-center rounded-md text-nav-brand hover:bg-nav-muted focus-visible:ring-2 focus-visible:ring-nav-brand">{user ? <UserRound className="h-5 w-5" /> : <LogIn className="h-5 w-5" />}</Link>}
           </div>
-        </div>
-      )}
-
-      {layout === "live" && (
-        <div className="border-b border-nav-deep bg-nav-deep text-nav-paper">
-          <div className="container mx-auto flex items-center gap-3 px-3 py-2 sm:px-4">
-            <Button type="button" variant="ghost" size="icon" onClick={() => setMenuOpen(true)} aria-label="मास्टहेड श्रेणी मेनु" className="h-10 w-10 shrink-0 text-nav-paper hover:bg-nav-paper/15 md:hidden"><Menu className="h-5 w-5" /></Button>
-            <Link to="/" aria-label={`${BRAND.name} — होमपेज`} className="shrink-0 rounded-md bg-nav-canvas px-1.5 py-1 [&_img]:max-h-10 sm:[&_img]:max-h-12"><BrandLogo compact /></Link>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-live px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-nav-paper"><span className="h-1.5 w-1.5 rounded-full bg-nav-paper pulse-live" />Live</span>
-            {opts.headerDate && <span className="hidden truncate font-noto text-sm text-nav-paper/80 md:inline">{nepaliDate}</span>}
-            <div className="ml-auto flex shrink-0 items-center gap-1.5">
-              <Button type="button" variant="ghost" size="icon" onClick={() => setSearchOpen(true)} className="h-9 w-9 rounded-full text-nav-paper hover:bg-nav-paper/15 lg:hidden" aria-label="खोज्नुहोस्"><Search className="h-4 w-4" /></Button>
-              {opts.headerAlerts && <span className="hidden rounded-full bg-nav-canvas lg:inline-flex"><SearchAlertBell /></span>}
-              {isStaff && opts.headerDashboard && <Button asChild variant="ghost" size="sm" className="hidden h-8 rounded-full text-nav-paper hover:bg-nav-paper/15 hover:text-nav-paper sm:inline-flex"><Link to="/admin"><LayoutDashboard /> ड्यासबोर्ड</Link></Button>}
-              {accountLink}
-            </div>
+        </div></div>
+        {/* Overlays its spacer below, so hiding it never moves the page. */}
+        <nav
+          aria-label="मोबाइल समाचार श्रेणी"
+          data-collapsed={railHidden}
+          className={`absolute inset-x-0 top-full border-t border-nav-border bg-nav-band shadow-sm transition-[translate,opacity,visibility] duration-200 ease-out ${railHidden ? "invisible -translate-y-full opacity-0" : "visible translate-y-0 opacity-100"}`}
+        >
+          <div className="mobile-nav-mask flex min-w-0 items-center gap-0.5 overflow-x-auto overscroll-x-contain px-2 scrollbar-hide">
+            <NavLink to="/" end className={mobileNavLinkClass}><House className="h-4 w-4" /><span className="sr-only">होमपेज</span></NavLink>
+            {railItems.map((cat) => <ItemLink key={cat.id} url={cat.url} newTab={cat.newTab} className={mobileNavLinkClass}>{cat.label}</ItemLink>)}
           </div>
-        </div>
-      )}
-
-      {layout === "hero" && (
-        <div className="relative border-b border-nav-deep bg-nav-band text-nav-paper">
-          <div className="container mx-auto flex items-center justify-between px-3 pt-2 sm:px-4">
-            <Button type="button" variant="ghost" size="icon" onClick={() => setMenuOpen(true)} aria-label="मास्टहेड श्रेणी मेनु" className="h-10 w-10 text-nav-paper hover:bg-nav-paper/15 md:hidden"><Menu className="h-5 w-5" /></Button>
-            <span className="hidden font-noto text-xs text-nav-paper/80 md:inline">{opts.headerDate && nepaliDate}</span>
-            <div className="flex items-center gap-1.5">
-              <Button type="button" variant="ghost" size="icon" onClick={() => setSearchOpen(true)} className="h-9 w-9 rounded-full text-nav-paper hover:bg-nav-paper/15 lg:hidden" aria-label="खोज्नुहोस्"><Search className="h-4 w-4" /></Button>
-              {opts.headerAlerts && <span className="hidden rounded-full bg-nav-canvas lg:inline-flex"><SearchAlertBell /></span>}
-              {isStaff && opts.headerDashboard && <Button asChild variant="ghost" size="sm" className="hidden h-8 rounded-full text-nav-paper hover:bg-nav-paper/15 hover:text-nav-paper sm:inline-flex"><Link to="/admin"><LayoutDashboard /> ड्यासबोर्ड</Link></Button>}
-              {accountLink}
-            </div>
-          </div>
-          <div className="flex flex-col items-center px-4 pb-5 pt-1 sm:pb-8">
-            <Link to="/" aria-label={`${BRAND.name} — होमपेज`} className="rounded-xl bg-nav-canvas px-3 py-2 shadow-md [&_img]:max-h-14 sm:[&_img]:max-h-20"><BrandLogo /></Link>
-            {opts.headerDate && <span className="mt-2 font-noto text-xs text-nav-paper/80 md:hidden">{nepaliDate}</span>}
-          </div>
-        </div>
-      )}
-
-      {layout === "compact" && (
-        <div className="border-b border-nav-border bg-nav-canvas text-nav-ink md:hidden">
-          <div className="flex items-center justify-between gap-2 px-3 py-1.5">
-            <Button type="button" variant="ghost" size="icon" onClick={() => setMenuOpen(true)} aria-label="मास्टहेड श्रेणी मेनु" className="h-10 w-10 text-nav-brand hover:bg-nav-muted"><Menu className="h-5 w-5" /></Button>
-            <Link to="/" aria-label={`${BRAND.name} — होमपेज`} className="[&_img]:max-h-11"><BrandLogo compact /></Link>
-            <div className="flex items-center gap-1">
-              <Button type="button" variant="ghost" size="icon" onClick={() => setSearchOpen(true)} className="h-9 w-9 text-nav-brand hover:bg-nav-muted" aria-label="खोज्नुहोस्"><Search className="h-4 w-4" /></Button>
-              {accountLink}
-            </div>
-          </div>
-        </div>
-      )}
-
-
+        </nav>
+      </div>
+      <div aria-hidden="true" className="h-10 md:hidden" />
       {/* Category navigation — classic newspaper rule above the band */}
       <nav aria-label="मुख्य नेभिगेसन" className={`z-40 hidden border-b border-nav-deep/50 border-t-2 border-t-nav-deep bg-nav-band md:block ${sticky ? "sticky top-0 shadow-xs" : "relative"}`} onMouseLeave={() => setOpenGroup(null)} onKeyDown={(event) => { if (event.key === "Escape") setOpenGroup(null); }}>
         <div className="container relative mx-auto flex items-center px-2 sm:px-4">
-          {layout === "compact" ? (
-            <Link to="/" aria-label={`${BRAND.name} — होमपेज`} className="mr-2 shrink-0 rounded-md bg-nav-canvas px-1.5 py-1 shadow-xs [&_img]:max-h-9"><BrandLogo compact /></Link>
-          ) : (
             <NavLink to="/" end className={navLinkClass}><House className="h-5 w-5" /><span className="sr-only">होमपेज</span></NavLink>
-          )}
           <div className="hidden min-w-0 flex-1 items-center xl:flex">
             {navItems.map((cat) => (
               <div key={cat.id} className={`flex items-center ${cat.mega ? "" : "relative"}`} onMouseEnter={() => setOpenGroup(cat.id)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpenGroup(null); }}>
-                <ItemLink url={cat.url} className={navLinkClass}>{cat.label}</ItemLink>
+                <ItemLink url={cat.url} newTab={cat.newTab} className={navLinkClass}>{cat.label}</ItemLink>
                 {cat.children.length > 0 && (
                   <Button type="button" variant="ghost" size="icon" aria-label={`${cat.label} उपमेनु`} aria-controls={`nav-group-${cat.id}`} aria-expanded={openGroup === cat.id} onClick={() => setOpenGroup(openGroup === cat.id ? null : cat.id)} className="-ml-2 mr-1 h-8 w-6 rounded-none text-nav-paper/70 hover:bg-nav-paper/15 hover:text-nav-paper">
                     <ChevronDown className={`h-4 w-4 transition-transform ${openGroup === cat.id ? "rotate-180" : ""}`} />
@@ -272,11 +224,11 @@ const Header = () => {
                     <div className="border-r border-nav-border bg-nav-muted/50 p-6">
                       <p className="mb-1 font-noto text-2xl font-bold">{cat.label}</p>
                       <p className="mb-4 text-sm font-semibold text-nav-ink/60">{cat.children.length} विकल्प</p>
-                      <ItemLink url={cat.url} className="inline-flex items-center gap-2 font-noto text-xl font-semibold text-nav-brand hover:text-nav-ink">सबै हेर्नुहोस् <ArrowUpRight className="h-4 w-4" /></ItemLink>
+                      <ItemLink url={cat.url} newTab={cat.newTab} className="inline-flex items-center gap-2 font-noto text-xl font-semibold text-nav-brand hover:text-nav-ink">सबै हेर्नुहोस् <ArrowUpRight className="h-4 w-4" /></ItemLink>
                     </div>
                     <div className="grid grid-cols-3 content-start gap-1.5 p-5">
                       {cat.children.map((sub) => (
-                        <ItemLink key={sub.id} url={sub.url} className="flex items-center justify-between gap-3 rounded-sm px-3 py-3 font-noto text-xl font-semibold leading-normal hover:bg-nav-muted hover:text-nav-brand">
+                        <ItemLink key={sub.id} url={sub.url} newTab={sub.newTab} className="flex items-center justify-between gap-3 rounded-sm px-3 py-3 font-noto text-xl font-semibold leading-normal hover:bg-nav-muted hover:text-nav-brand">
                           {sub.label}<ArrowUpRight className="h-4 w-4 shrink-0 text-nav-brand" />
                         </ItemLink>
                       ))}
@@ -284,14 +236,14 @@ const Header = () => {
                   </div>
                 ) : (
                   <div id={`nav-group-${cat.id}`} className="absolute left-0 top-full z-50 min-w-56 border border-nav-border border-t-2 border-t-nav-brand bg-card py-2 text-nav-ink shadow-mega">
-                    {cat.children.map((sub) => <ItemLink key={sub.id} url={sub.url} className="block px-4 py-2.5 font-noto text-xl font-semibold leading-normal hover:bg-nav-muted hover:text-nav-brand">{sub.label}</ItemLink>)}
+                    {cat.children.map((sub) => <ItemLink key={sub.id} url={sub.url} newTab={sub.newTab} className="block px-4 py-2.5 font-noto text-xl font-semibold leading-normal hover:bg-nav-muted hover:text-nav-brand">{sub.label}</ItemLink>)}
                   </div>
                 ))}
               </div>
             ))}
           </div>
           <div ref={categoryRail} className="flex min-w-0 flex-1 items-center overflow-x-auto scrollbar-hide xl:hidden">
-            {railItems.map((cat) => <ItemLink key={cat.id} url={cat.url} className={navLinkClass}>{cat.label}</ItemLink>)}
+            {railItems.map((cat) => <ItemLink key={cat.id} url={cat.url} newTab={cat.newTab} className={navLinkClass}>{cat.label}</ItemLink>)}
           </div>
           <div className="ml-auto flex shrink-0 items-center border-l border-nav-paper/25 pl-1 sm:pl-3">
             <Button type="button" variant="ghost" size="icon" aria-label="थप श्रेणी देखाउनुहोस्" onClick={() => categoryRail.current?.scrollBy({ left: 180, behavior: "smooth" })} className="h-12 w-8 text-nav-paper hover:bg-nav-paper/15 xl:hidden">
@@ -301,14 +253,6 @@ const Header = () => {
               <Menu /><span className="hidden font-noto text-xl font-semibold leading-normal sm:inline">सबै श्रेणी</span>
             </Button>
             <Button type="button" variant="ghost" size="icon" onClick={() => setSearchOpen(true)} aria-label="खोज्नुहोस्" className="hidden text-nav-paper hover:bg-nav-paper/15 lg:inline-flex"><Search /></Button>
-            {layout === "compact" && (
-              <span className="ml-2 inline-flex items-center gap-1.5">
-                {opts.headerDate && <span className="hidden whitespace-nowrap font-noto text-xs text-nav-paper/80 2xl:inline">{nepaliDate}</span>}
-                {opts.headerAlerts && <span className="hidden rounded-full bg-nav-canvas lg:inline-flex"><SearchAlertBell /></span>}
-                {isStaff && opts.headerDashboard && <Button asChild variant="ghost" size="icon" title="ड्यासबोर्ड" className="h-9 w-9 rounded-full text-nav-paper hover:bg-nav-paper/15 hover:text-nav-paper"><Link to="/admin" aria-label="ड्यासबोर्ड"><LayoutDashboard /></Link></Button>}
-                {accountLink}
-              </span>
-            )}
           </div>
         </div>
       </nav>
@@ -341,6 +285,7 @@ const Header = () => {
               <div className="mb-3 flex flex-wrap gap-2 border-b border-nav-border pb-4 lg:mb-4">
                 <Link to="/" className="inline-flex h-11 items-center gap-2 rounded-full bg-nav-muted px-4 text-base font-semibold text-nav-brand transition-colors hover:bg-nav-brand hover:text-nav-canvas"><House className="h-4 w-4" /> होमपेज</Link>
                 <Link to="/latest" className="group inline-flex h-11 items-center gap-2 rounded-full bg-nav-muted px-4 text-base font-semibold text-nav-brand transition-colors hover:bg-nav-brand hover:text-nav-canvas"><Sparkles className="h-4 w-4 animate-sparkle" aria-hidden="true" /> नवीनतम <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></Link>
+                {extraLinks.map((m) => <ItemLink key={m.id} url={m.url} newTab={m.newTab} className="inline-flex h-11 items-center rounded-full bg-nav-muted px-4 text-base font-semibold text-nav-brand transition-colors hover:bg-nav-brand hover:text-nav-canvas">{m.label}</ItemLink>)}
               </div>
               <nav aria-label="सबै समाचार श्रेणी" className="grid gap-x-8 gap-y-1 lg:grid-cols-3">
                 {drawerItems.map((cat) => (
@@ -352,7 +297,7 @@ const Header = () => {
                         {cat.children.length === 0 && <ArrowRight className="h-4 w-4 shrink-0 text-nav-brand/50 transition-transform group-hover:translate-x-1 group-hover:text-nav-brand lg:hidden" />}
                       </ItemLink>
                       {cat.children.length > 0 && (
-                        <Button type="button" variant="ghost" size="icon" onClick={() => setOpenGroup(openGroup === cat.id ? null : cat.id)} aria-label={`${cat.label} उपश्रेणी`} aria-controls={`drawer-group-${cat.id}`} aria-expanded={openGroup === cat.id} className={`h-10 w-10 rounded-full lg:hidden ${openGroup === cat.id ? "bg-nav-brand text-nav-canvas hover:bg-nav-brand hover:text-nav-canvas" : "text-nav-brand hover:bg-nav-muted"}`}>
+                        <Button type="button" variant="ghost" size="icon" onClick={() => setOpenGroup(openGroup === cat.id ? null : cat.id)} aria-label={`${cat.label} उपश्रेणी`} aria-controls={`drawer-group-${cat.id}`} aria-expanded={openGroup === cat.id} className={`h-11 w-11 rounded-full lg:hidden ${openGroup === cat.id ? "bg-nav-brand text-nav-canvas hover:bg-nav-brand hover:text-nav-canvas" : "text-nav-brand hover:bg-nav-muted"}`}>
                           <ChevronDown className={`h-4 w-4 transition-transform duration-300 ${openGroup === cat.id ? "rotate-180" : ""}`} />
                         </Button>
                       )}
@@ -360,7 +305,7 @@ const Header = () => {
                     {cat.children.length > 0 && (
                       <div id={`drawer-group-${cat.id}`} className={`${openGroup === cat.id ? "flex animate-fade-in" : "hidden"} flex-wrap gap-2 px-3 pb-3 pt-1 lg:flex`}>
                         {cat.children.map((sub) => (
-                          <ItemLink key={sub.id} url={sub.url} className="inline-flex min-h-10 items-center rounded-full border border-nav-border bg-card px-4 font-noto text-base leading-normal tracking-normal text-nav-ink/80 transition-all hover:-translate-y-0.5 hover:border-nav-brand hover:bg-nav-brand hover:text-nav-canvas">{sub.label}</ItemLink>
+                          <ItemLink key={sub.id} url={sub.url} className="inline-flex min-h-11 items-center rounded-full border border-nav-border bg-card px-4 font-noto text-base leading-normal tracking-normal text-nav-ink/80 transition-all hover:-translate-y-0.5 hover:border-nav-brand hover:bg-nav-brand hover:text-nav-canvas">{sub.label}</ItemLink>
                         ))}
                       </div>
                     )}

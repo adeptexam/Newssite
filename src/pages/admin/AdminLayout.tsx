@@ -1,8 +1,8 @@
 import { Link, NavLink, Outlet, useNavigate, useLocation } from "@/lib/router-compat";
 import {
   LayoutDashboard, KeyRound, FileText, FolderTree, Users, LogOut, PlusCircle, Globe,
-  Loader2, Menu, X, Settings, Megaphone, MessageSquare, BarChart3, Images, FileStack, LayoutTemplate, History,
-  ArrowLeftRight,
+  Loader2, Menu, X, Settings, Megaphone, MessageSquare, BarChart3, Images, FileStack, LayoutTemplate, History, Volume2,
+  ArrowLeftRight, PanelsTopLeft,
 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -22,7 +22,6 @@ const groups = [
     label: "Content",
     items: [
       { to: "/admin/posts", label: "All Posts", icon: FileText },
-      { to: "/admin/old-drafts", label: "Old Drafts", icon: FileStack, adminOnly: true },
       { to: "/admin/categories", label: "Categories", icon: FolderTree, perm: "categories.manage" },
       { to: "/admin/comments", label: "Comments", icon: MessageSquare, perm: "comments.moderate" },
       { to: "/admin/media", label: "Media Library", icon: Images },
@@ -42,7 +41,9 @@ const groups = [
       { to: "/admin/roles", label: "Roles & Permissions", icon: KeyRound, adminOnly: true },
       { to: "/admin/homepage", label: "Homepage Sections", icon: LayoutTemplate, perm: "settings.manage" },
       { to: "/admin/pages", label: "Pages", icon: FileStack, perm: "settings.manage" },
-      { to: "/admin/settings", label: "Settings", icon: Settings, perm: "settings.manage" },
+      { to: "/admin/header-footer", label: "Header & Footer", icon: PanelsTopLeft, perm: "settings.manage" },
+      { to: "/admin/settings", label: "Settings", icon: Settings },
+      { to: "/admin/audio", label: "Story Audio", icon: Volume2, adminOnly: true },
       { to: "/admin/import-export", label: "Import & Export", icon: ArrowLeftRight, adminOnly: true },
       { to: "/admin/audit", label: "Activity Log", icon: History, adminOnly: true },
     ],
@@ -65,10 +66,12 @@ const TITLES: Record<string, string> = {
   "/admin/users": "Users",
   "/admin/roles": "Roles & Permissions",
   "/admin/settings": "Settings",
+  "/admin/header-footer": "Header & Footer",
   "/admin/media": "Media Library",
   "/admin/homepage": "Homepage Sections",
   "/admin/pages": "Pages",
   "/admin/audit": "Activity Log",
+  "/admin/audio": "Story Audio",
 };
 
 const AdminLayout = () => {

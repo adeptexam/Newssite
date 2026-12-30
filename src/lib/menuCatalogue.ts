@@ -6,3 +6,5 @@ export function parseMenuCatalogue(raw?:string|null):MenuCatalogue {
  const legacy=parseMenus(raw);return {version:2,primary:"primary",footer:"footer",menus:[{id:"primary",name:"Header menu",items:legacy.primary},{id:"footer",name:"Footer menu",items:legacy.footer}]};
 }
 export function catalogueMenus(raw?:string|null,headerId?:string,footerId?:string):SiteMenus {const c=parseMenuCatalogue(raw);return {primary:c.menus.find(m=>m.id===(headerId??c.primary))?.items??[],footer:c.menus.find(m=>m.id===(footerId??c.footer))?.items??[]};}
+/** True for the older saved format that held several named menus. */
+export const isMenuCatalogue=(raw?:string|null):boolean=>{try{return JSON.parse(raw??"null")?.version===2;}catch{return false;}};

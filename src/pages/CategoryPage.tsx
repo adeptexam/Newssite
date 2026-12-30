@@ -1,19 +1,26 @@
+import { useState } from "react";
 import { useParams, Link, NavLink } from "@/lib/router-compat";
 import SiteLayout from "@/components/SiteLayout";
+import { CardGridSkeleton } from "@/components/Skeletons";
 import CategoryStory from "@/components/CategoryStory";
 import PopularBox from "@/components/post/PopularBox";
 import RecentBox from "@/components/post/RecentBox";
 import { ArrowRight } from "lucide-react";
 import { toNepaliDigits } from "@/lib/news";
-import AdSlot from "@/components/PromoSlot";
+import AdSlot from "@/components/ads/AdSlot";
 import FollowCategoryButton from "@/components/FollowCategoryButton";
 import EmptyNewsroom from "@/components/EmptyNewsroom";
-import { useAllCategories, usePostsByCategory } from "@/hooks/useNews";
+import { CATEGORY_PAGE_SIZE, useAllCategories, usePostsByCategory } from "@/hooks/useNews";
 import { Button } from "@/components/ui/button";
 
 const CategoryPage = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { data: posts = [], isLoading, isError, refetch } = usePostsByCategory(slug);
+  // The page component survives a move between categories, so the "load more" size belongs to one slug.
+  const [more, setMore] = useState({ slug, limit: CATEGORY_PAGE_SIZE });
+  const limit = more.slug === slug ? more.limit : CATEGORY_PAGE_SIZE;
+  const { data, isLoading, isError, isFetching, refetch } = usePostsByCategory(slug, limit);
+  const posts = data?.posts ?? [];
+  const total = data?.total ?? posts.length;
   const { data: categories = [] } = useAllCategories();
   const category = categories.find((c) => c.slug === slug);
   const parent = category?.parent_id ? categories.find((c) => c.id === category.parent_id) : null;
@@ -79,11 +86,7 @@ const CategoryPage = () => {
        <main className="container mx-auto px-4 py-7 md:py-9">
         <div className="min-w-0">
           {isLoading && (
-            <div role="status" aria-label="समाचार लोड हुँदैछ" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {[0, 1, 2, 3].map((i) => (
-                 <div key={i} className="aspect-[16/10] rounded-md bg-nav-muted animate-pulse" />
-              ))}
-            </div>
+            <CardGridSkeleton />
           )}
            {isError && <div role="alert" className="py-12 text-center"><p className="mb-4 text-nav-ink">समाचार लोड हुन सकेन।</p><Button variant="outline" onClick={() => refetch()}>फेरि प्रयास गर्नुहोस्</Button></div>}
            {!isLoading && !isError && posts.length === 0 && (
@@ -92,8 +95,9 @@ const CategoryPage = () => {
            {!isLoading && !isError && featured && <section aria-label="प्रमुख समाचार" className="border-b border-nav-border pb-8"><CategoryStory key={featured.id} post={featured} featured /></section>}
            {!isLoading && !isError && posts.length > 0 && <div className="mt-8 grid gap-9 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]">
              <section aria-label="श्रेणी समाचार" className="min-w-0">
-               <div className="mb-6 flex items-center justify-between border-b border-nav-border pb-3"><h2 className="flex items-center gap-2 text-xl font-bold text-nav-ink"><span className="h-5 w-1 bg-nav-accent" />थप समाचार</h2><span className="text-xs text-muted-foreground">{toNepaliDigits(posts.length)} समाचार</span></div>
+               <div className="mb-6 flex items-center justify-between border-b border-nav-border pb-3"><h2 className="flex items-center gap-2 text-xl font-bold text-nav-ink"><span className="h-5 w-1 bg-nav-accent" />थप समाचार</h2><span className="text-xs text-muted-foreground">{toNepaliDigits(total)} समाचार</span></div>
                <div className="grid grid-cols-1 gap-x-6 gap-y-6 min-[480px]:grid-cols-2 sm:gap-y-8">{remaining.map((post) => <CategoryStory key={post.id} post={post} />)}</div>
+               {posts.length < total && <div className="mt-8 flex justify-center"><Button variant="outline" disabled={isFetching} onClick={() => setMore({ slug, limit: limit + CATEGORY_PAGE_SIZE })}>थप समाचार हेर्नुहोस्</Button></div>}
                {remaining.length === 0 && <Link to="/latest" className="inline-flex items-center gap-2 text-sm font-semibold text-nav-brand">नवीनतम समाचार <ArrowRight className="h-4 w-4" /></Link>}
              </section>
              <aside className="space-y-7"><PopularBox /><AdSlot slot="sidebar_top" variant="box" /><RecentBox /></aside>

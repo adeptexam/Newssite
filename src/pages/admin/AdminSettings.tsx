@@ -1,30 +1,30 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { RotateCcw, BarChart3, Building2, ImageIcon, Loader2, Pin, Plug, Save, Search, Share2, Upload, Type as TypeIcon, LayoutTemplate, Eye } from "lucide-react";
+import { useEffect, useState } from "react";
+import { RotateCcw, BarChart3, Building2, ImageIcon, Loader2, Pin, Plug, Save, Search, Rss, Type as TypeIcon, LayoutTemplate, UserCircle } from "lucide-react";
 import FontsPanel from "@/components/admin/FontsPanel";
-import MenusPanel from "@/components/admin/MenusPanel";
-import AppearanceManager from "@/components/admin/AppearanceManager";
-import MenuLibrary from "@/components/admin/MenuLibrary";
-import SiteLayoutPreview from "@/components/admin/SiteLayoutPreview";
-import { MENUS_KEY } from "@/lib/menus";
+import HeaderFooterPanel from "@/components/admin/HeaderFooterPanel";
+import AuthorProfilePanel from "@/components/admin/AuthorProfilePanel";
+import { Field, ImageSetting, Switch, settingsField as field } from "@/components/admin/SettingsFields";
+import { useSearchParams } from "@/lib/router-compat";
+import { MENUS_KEY, menuProblem } from "@/lib/menus";
+import { isSafeSocialUrl } from "@/lib/socialLinks";
 import { CUSTOM_FONTS_KEY } from "@/lib/customFonts";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useStickyMenu } from "@/hooks/useStickyMenu";
 import { adsenseSlotKey, useSaveSettings, useSiteSettings, type SettingsMap } from "@/hooks/useSettings";
-import { resolveBrand } from "@/hooks/useBrand";
-import FooterDetailsPanel from "@/components/admin/FooterDetailsPanel";
+import { HIDDEN_SOCIAL, resolveBrand, SOCIAL_KEYS } from "@/hooks/useBrand";
+import NewsSourcesPanel from "@/components/admin/NewsSourcesPanel";
 import { AD_SLOTS } from "@/hooks/useAds";
-import { FOOTER_LAYOUTS, FOOTER_LAYOUT_KEY, HEADER_LAYOUTS, HEADER_LAYOUT_KEY, FOOTER_OPTION_FIELDS, HEADER_OPTION_FIELDS, LAYOUT_OPTIONS_KEY, parseLayoutOptions, type LayoutOptions } from "@/lib/siteLayouts";
 
-const field = "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-hidden focus:border-accent focus:ring-2 focus:ring-accent/20";
 const EMPTY_SETTINGS: SettingsMap = {};
 
 const TABS = [
   { id: "general", label: "General", icon: Building2 },
   { id: "media", label: "Logo & Images", icon: ImageIcon },
-  { id: "social", label: "Social Media", icon: Share2 },
-  { id: "layout", label: "Header, Footer & Menus", icon: LayoutTemplate },
+  { id: "layout", label: "Header & Footer", icon: LayoutTemplate },
+  { id: "author", label: "Author Profile", icon: UserCircle },
+  { id: "sources", label: "News Sources", icon: Rss },
   { id: "google", label: "Integrations", icon: Plug },
   { id: "fonts", label: "Fonts", icon: TypeIcon },
   { id: "prefs", label: "Preferences", icon: Pin },
@@ -50,45 +50,37 @@ async function uploadSiteAsset(file: File, key: string) {
   return data.signedUrl;
 }
 
-const Field = ({ label, hint, children }: { label: string; hint?: string | undefined; children: ReactNode }) => (
-  <label className="block space-y-1.5">
-    <span className="text-sm font-semibold text-foreground">{label}</span>
-    {children}
-    {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
-  </label>
-);
+type TabId = (typeof TABS)[number]["id"];
 
-const Switch = ({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) => (
-  <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
-    className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? "bg-accent" : "bg-muted"}`}>
-    <span className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-background shadow-sm transition-transform ${on ? "translate-x-5" : ""}`} />
-  </button>
-);
-
-const AdminSettings = () => {
+/** `only` opens one section as its own page (used by Header & Footer in the side menu). */
+const AdminSettings = ({ only }: { only?: TabId }) => {
   const { sticky, setSticky } = useStickyMenu();
   const { isAdmin, can, loading: authLoading } = useAuth();
   const { data: settings = EMPTY_SETTINGS, isLoading } = useSiteSettings();
   const save = useSaveSettings();
-  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("general");
+  const [params, setParams] = useSearchParams();
+  // Everyone in the newsroom can edit their own author profile; the rest needs the settings permission.
+  const canManage = isAdmin || can("settings.manage");
+  const tabs = canManage ? TABS : TABS.filter((t) => t.id === "author");
+  const tab: TabId = only ?? tabs.find((t) => t.id === params.get("tab"))?.id ?? tabs[0]?.id ?? "author";
   const [form, setForm] = useState<SettingsMap>({});
   const [uploading, setUploading] = useState<string | null>(null);
-  const [part, setPart] = useState<"header" | "footer">("header");
-  const [preview, setPreview] = useState<{ focus: "header" | "footer"; header: string; footer: string } | null>(null);
 
   useEffect(() => setForm(settings), [settings]);
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
   const brand = resolveBrand(form);
-  const layoutOpts = parseLayoutOptions(form[LAYOUT_OPTIONS_KEY]);
-  const setOpt = <K extends keyof LayoutOptions>(k: K, v: LayoutOptions[K]) => set(LAYOUT_OPTIONS_KEY, JSON.stringify({ ...layoutOpts, [k]: v }));
   const dirty = Object.keys({ ...settings, ...form }).some((k) => (form[k] ?? "") !== (settings[k] ?? ""));
 
   const changes = Object.keys({ ...settings, ...form }).filter((k) => (form[k] ?? "") !== (settings[k] ?? "")).length;
-  const submit = () =>
+  const submit = () => {
+    const menuError = form[MENUS_KEY] === settings[MENUS_KEY] ? null : menuProblem(form[MENUS_KEY]);
+    const social = SOCIAL_KEYS.find((s) => { const v = (form[s.key] ?? "").trim(); return v && v !== HIDDEN_SOCIAL && v !== settings[s.key] && !isSafeSocialUrl(v); });
+    if (menuError || social) { toast.error(menuError ?? `${social?.name}: enter a full https:// address.`); return; }
     save.mutate(Object.fromEntries(Object.entries(form).filter(([key,value])=>value!==settings[key])), {
       onSuccess: () => toast.success("Settings saved and applied to the website."),
       onError: (e) => toast.error((e as Error).message),
     });
+  };
   // Ctrl/Cmd+S saves; warn before leaving with unsaved edits.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -113,7 +105,13 @@ const AdminSettings = () => {
     }
   };
 
-  if (!authLoading && !isAdmin && !can("settings.manage")) {
+  const imageSetting = (m: (typeof MEDIA)[number]) => (
+    <ImageSetting key={m.key} label={m.label} hint={m.hint} custom={!!form[m.key]} busy={uploading === m.key}
+      src={{ brand_logo: brand.logo, brand_footer_logo: brand.footerLogo, brand_favicon: brand.favicon, brand_placeholder: brand.placeholder, brand_og_image: brand.ogImage }[m.key]}
+      onFile={(file) => void onUpload(m.key, file)} onReset={() => set(m.key, "")} />
+  );
+
+  if (only && !authLoading && !canManage) {
     return <div className="ok-surface mx-auto max-w-md p-10 text-center"><h1 className="text-xl font-bold text-foreground">Settings are for administrators</h1><p className="mt-2 text-sm text-muted-foreground">Your role can't change website settings. Ask an Admin if you need access.</p></div>;
   }
 
@@ -123,20 +121,20 @@ const AdminSettings = () => {
     <div className="space-y-6 pb-24">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-foreground">Settings</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Manage site identity, images, social links and Google integrations.</p>
+          <h1 className="text-2xl font-extrabold text-foreground">{only ? "Header & Footer" : "Settings"}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{only ? "Edit the menu, logo and details every page shows at the top and bottom, then click Save Changes." : canManage ? "Manage site identity, images, your author profile and Google integrations." : "Manage how you appear on the website."}</p>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <nav className="flex gap-1 overflow-x-auto lg:flex-col" aria-label="Settings sections">
-          {TABS.map((t) => (
-            <button key={t.id} onClick={() => setTab(t.id)}
+      <div className={only ? "" : "grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]"}>
+        {!only && <nav className="flex gap-1 overflow-x-auto lg:flex-col" aria-label="Settings sections">
+          {tabs.map((t) => (
+            <button key={t.id} aria-current={tab === t.id ? "page" : undefined} onClick={() => setParams({ tab: t.id }, { replace: true })}
               className={`flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition-colors ${tab === t.id ? "bg-accent/10 text-accent" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
               <t.icon className="h-4 w-4" /> {t.label}
             </button>
           ))}
-        </nav>
+        </nav>}
 
         <div className="ok-surface min-w-0 space-y-5 p-5 sm:p-6">
           {tab === "general" && (
@@ -160,29 +158,11 @@ const AdminSettings = () => {
 
           {tab === "media" && (
             <div className="grid gap-4 sm:grid-cols-2">
-              {MEDIA.map((m) => {
-                const current = { brand_logo: brand.logo, brand_footer_logo: brand.footerLogo, brand_favicon: brand.favicon, brand_placeholder: brand.placeholder, brand_og_image: brand.ogImage }[m.key];
-                return (
-                  <div key={m.key} className="rounded-lg border border-border p-4">
-                    <p className="text-sm font-semibold text-foreground">{m.label}</p>
-                    <p className="text-xs text-muted-foreground">{m.hint}</p>
-                    <div className="mt-3 h-32 overflow-hidden rounded-md bg-secondary">
-                      <img src={current} alt="" className="h-full w-full object-contain p-3" />
-                    </div>
-                    <div className="mt-3 flex gap-2">
-                      <label className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-secondary">
-                        {uploading === m.key ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Replace
-                        <input type="file" accept="image/*" className="sr-only" onChange={(e) => onUpload(m.key, e.target.files?.[0])} />
-                      </label>
-                      {form[m.key] && <button onClick={() => set(m.key, "")} className="rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-secondary">Restore Default</button>}
-                    </div>
-                  </div>
-                );
-              })}
+              {MEDIA.map(imageSetting)}
             </div>
           )}
 
-          {tab === "social" && <FooterDetailsPanel />}
+          {tab === "sources" && <NewsSourcesPanel />}
 
           {tab === "google" && (
             <div className="space-y-6">
@@ -224,7 +204,9 @@ const AdminSettings = () => {
             </div>
           )}
 
-          {tab === "layout" && <AppearanceManager menus={form[MENUS_KEY] ?? ""} menuEditor={<MenuLibrary value={form[MENUS_KEY] ?? ""} onChange={v=>set(MENUS_KEY,v)}/>}/>}
+          {tab === "layout" && <HeaderFooterPanel form={form} set={set} logo={(key) => { const m = MEDIA.find((x) => x.key === key); return m ? imageSetting(m) : null; }} />}
+
+          {tab === "author" && <AuthorProfilePanel />}
 
           {tab === "fonts" && (
             <FontsPanel value={form[CUSTOM_FONTS_KEY] ?? ""} onChange={(v) => set(CUSTOM_FONTS_KEY, v)} />
@@ -242,7 +224,7 @@ const AdminSettings = () => {
         </div>
       </div>
 
-      <div className="fixed bottom-4 right-4 z-40 flex justify-end">
+      {canManage && (tab !== "author" || dirty) && <div className="fixed bottom-4 right-4 z-40 flex justify-end">
         <div className={`flex items-center gap-3 rounded-xl border bg-card/95 px-4 py-3 shadow-lg backdrop-blur ${dirty ? "border-accent" : "border-border"}`}>
           <span className={`hidden text-sm sm:inline ${dirty ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
             {dirty ? `${changes} unsaved change${changes > 1 ? "s" : ""}` : "All changes saved"}
@@ -257,31 +239,9 @@ const AdminSettings = () => {
             {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save Changes
           </button>
         </div>
-      </div>
+      </div>}
     </div>
   );
 };
 
 export default AdminSettings;
-
-/** Tiny wireframe preview of a header/footer design. */
-function LayoutThumb({ kind, id }: { kind: "h" | "f"; id: string }) {
-  const bar = "rounded-sm bg-muted-foreground/30";
-  const band = "h-2.5 rounded-sm bg-accent/70";
-  return (
-    <div className="flex h-16 flex-col justify-center gap-1.5 rounded-md bg-muted p-2" aria-hidden="true">
-      {kind === "h" && id === "classic" && <><div className={`mx-auto h-5 w-8 ${bar}`} /><div className={band} /></>}
-      {kind === "h" && id === "split" && <><div className="flex items-center justify-between"><div className={`h-5 w-8 ${bar}`} /><div className={`h-2 w-10 ${bar}`} /></div><div className={band} /></>}
-      {kind === "h" && id === "compact" && <div className="flex h-4 items-center gap-1 rounded-sm bg-accent/70 px-1"><div className="h-2.5 w-4 rounded-sm bg-card" /><div className="h-1 flex-1 rounded-sm bg-card/50" /></div>}
-      {kind === "f" && id === "classic" && <div className="grid h-10 grid-cols-4 gap-1 rounded-sm bg-foreground/70 p-1">{[0,1,2,3].map((i) => <div key={i} className="rounded-sm bg-card/30" />)}</div>}
-      {kind === "f" && id === "centered" && <div className="flex h-10 flex-col items-center justify-center gap-1 rounded-sm bg-foreground/70"><div className="h-2.5 w-6 rounded-sm bg-card/50" /><div className="h-1 w-14 rounded-sm bg-card/30" /></div>}
-      {kind === "h" && id === "portal" && <><div className="flex items-center gap-1"><div className={`h-4 w-6 ${bar}`} /><div className="h-2.5 flex-1 rounded-full bg-card" /><div className={`h-2 w-4 ${bar}`} /></div><div className={band} /></>}
-      {kind === "h" && id === "live" && <><div className="flex h-5 items-center gap-1 rounded-sm bg-foreground/80 px-1"><div className="h-3 w-5 rounded-sm bg-card" /><div className="h-1.5 w-4 rounded-full bg-accent" /></div><div className={band} /></>}
-      {kind === "h" && id === "hero" && <><div className="flex h-7 flex-col items-center justify-center gap-0.5 rounded-sm bg-primary/80"><div className="h-3 w-8 rounded-sm bg-card" /><div className="h-0.5 w-10 bg-card/50" /></div><div className={band} /></>}
-      {kind === "f" && id === "newsletter" && <div className="grid h-10 grid-cols-5 gap-1 rounded-sm bg-foreground/70 p-1">{[0,1,2,3].map((i) => <div key={i} className="rounded-sm bg-card/30" />)}<div className="rounded-sm bg-accent/80" /></div>}
-      {kind === "f" && id === "brand" && <div className="grid h-10 grid-cols-[2fr_1fr_1fr] gap-1 rounded-sm bg-foreground/70 p-1"><div className="rounded-sm bg-card/50" /><div className="rounded-sm bg-card/30" /><div className="rounded-sm bg-card/30" /></div>}
-      {kind === "f" && id === "rich" && <div className="flex h-11 flex-col gap-1 rounded-sm bg-foreground/70 p-1"><div className="h-2 rounded-sm bg-card/50" /><div className="grid flex-1 grid-cols-6 gap-0.5">{[0,1,2,3,4,5].map((i) => <div key={i} className="rounded-sm bg-card/25" />)}</div></div>}
-      {kind === "f" && id === "compact" && <div className="flex h-5 items-center justify-between rounded-sm bg-foreground/70 px-1"><div className="h-2.5 w-4 rounded-sm bg-card/50" /><div className="h-1 w-12 rounded-sm bg-card/30" /></div>}
-    </div>
-  );
-}

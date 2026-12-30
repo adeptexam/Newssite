@@ -2,6 +2,7 @@
  * WordPress (WXR 1.2) and Blogger (Atom) post import/export.
  * Builders are pure string functions; parsers take a DOM Document so they run in the browser.
  */
+import { decodeNewsText } from "./decodeNewsText";
 
 export type PortablePost = {
   title: string;
@@ -26,7 +27,6 @@ const xmlEscape = (s: string) =>
 /** CDATA cannot contain "]]>", so split it across sections. */
 export const cdata = (s: string) => `<![CDATA[${(s ?? "").replace(/]]>/g, "]]]]><![CDATA[>")}]]>`;
 // Strip characters that are illegal in XML 1.0.
-// eslint-disable-next-line no-control-regex
 const clean = (s: string | null | undefined) => (s ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -192,7 +192,7 @@ function parseWordPress(doc: Document): ParsedImport {
     const cats = Array.from(it.getElementsByTagName("category"));
     const date = isoFromWp(firstText(it, ns, "post_date_gmt")) ?? isoFromWp(firstText(it, ns, "post_date"));
     posts.push({
-      title: it.getElementsByTagName("title")[0]?.textContent?.trim() ?? "",
+      title: decodeNewsText(it.getElementsByTagName("title")[0]?.textContent?.trim() ?? ""),
       slug: decodeURIComponent(firstText(it, ns, "post_name")),
       content: byTag(it, "http://purl.org/rss/1.0/modules/content/", "encoded")[0]?.textContent ?? "",
       excerpt: byTag(it, "http://wordpress.org/export/1.2/excerpt/", "encoded")[0]?.textContent?.trim()
@@ -230,7 +230,7 @@ function parseBlogger(doc: Document): ParsedImport {
     const img = content.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] ?? null;
     const labels = cats.filter((c) => c.getAttribute("scheme") === "http://www.blogger.com/atom/ns#").map((c) => c.getAttribute("term") ?? "").filter(Boolean);
     posts.push({
-      title: firstText(e, ATOM, "title"),
+      title: decodeNewsText(firstText(e, ATOM, "title")),
       slug: altSlug ? decodeURIComponent(altSlug) : "",
       content,
       excerpt: firstText(e, ATOM, "summary"),

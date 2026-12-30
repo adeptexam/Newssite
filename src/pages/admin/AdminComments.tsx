@@ -108,7 +108,7 @@ const AdminComments = () => {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-foreground">Comments</h1>
-          <p className="text-sm text-muted-foreground">Review, approve and reply to reader comments.</p>
+          <p className="text-sm text-muted-foreground">Reader comments are approved automatically; spam, vulgar or sexual comments wait in Pending for review.</p>
         </div>
         <Link to="/admin/comments/history" className="inline-flex items-center gap-1.5 rounded-lg border border-border px-4 py-2 text-sm font-semibold text-muted-foreground hover:border-accent hover:text-accent">
           <History className="h-4 w-4" /> History

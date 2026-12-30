@@ -18,7 +18,8 @@ const LeadByline = ({ post }: { post: Post }) => {
   });
   const { data: comments = 0 } = useQuery({
     queryKey: ["comment-count", post.id],
-    staleTime: 60_000,
+    staleTime: 30_000,
+    refetchInterval: 120_000,
     queryFn: async () => {
       const { count, error } = await supabase
         .from("post_comments")
@@ -35,7 +36,7 @@ const LeadByline = ({ post }: { post: Post }) => {
   const nameNode = (
     <span className="inline-flex items-center gap-2.5">
       <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-nav-border bg-nav-muted text-sm font-bold text-nav-brand sm:h-10 sm:w-10">
-        {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" loading="lazy" /> : name.charAt(0)}
+        {avatar ? <img src={avatar} alt={`${name}को फोटो`} width={36} height={36} className="h-full w-full object-cover" loading="lazy" /> : name.charAt(0)}
       </span>
       <span className="font-semibold text-nav-ink">{name}</span>
     </span>
@@ -44,7 +45,7 @@ const LeadByline = ({ post }: { post: Post }) => {
   return (
     <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground sm:text-base">
       {post.author_id ? <Link to={`/author/${post.author_id}`} className="hover:opacity-80">{nameNode}</Link> : nameNode}
-      <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4" />{timeAgoNp(post.published_at ?? post.created_at)}</span>
+      <span suppressHydrationWarning className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4" />{timeAgoNp(post.published_at ?? post.created_at)}</span>
       <Link to={`/post/${post.slug}#comments`} className="inline-flex items-center gap-1.5 font-semibold text-nav-brand" aria-label="प्रतिक्रिया">
         <MessageSquare className="h-4 w-4" />{toNepaliDigits(comments)}
       </Link>

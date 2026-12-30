@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 export interface HomepageSection {
@@ -11,8 +11,7 @@ export interface HomepageSection {
   is_active: boolean;
 }
 
-export function useHomepageSections() {
-  return useQuery({
+export const homepageSectionsOptions = () => queryOptions({
     queryKey: ["homepage-sections"],
     staleTime: 5 * 60_000,
     queryFn: async (): Promise<HomepageSection[]> => {
@@ -21,6 +20,8 @@ export function useHomepageSections() {
       return (data ?? []) as HomepageSection[];
     },
   });
+export function useHomepageSections() {
+  return useQuery(homepageSectionsOptions());
 }
 
 /** Applies the newsroom's section choices; with none configured, keeps the default order. */

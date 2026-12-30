@@ -1,13 +1,13 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import type { LocalSession, LocalUser } from "@/integrations/local/api";
+import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { effectivePermissions, hasPerm } from "@/lib/permissions";
 
 export type Role = "superadmin" | "admin" | "editor" | "writer" | "reporter" | "user";
 
 interface AuthContextValue {
-  user: LocalUser | null;
-  session: LocalSession | null;
+  user: User | null;
+  session: Session | null;
   roles: Role[];
   loading: boolean;
   isStaff: boolean;
@@ -29,8 +29,8 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [session, setSession] = useState<LocalSession | null>(null);
-  const [user, setUser] = useState<LocalUser | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [extras, setExtras] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);

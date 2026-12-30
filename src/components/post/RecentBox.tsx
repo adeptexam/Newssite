@@ -1,7 +1,7 @@
 import { Link } from "@/lib/router-compat";
 import { Clock } from "lucide-react";
 import { usePublishedPosts } from "@/hooks/useNews";
-import { storyImage, timeAgoNp } from "@/lib/news";
+import { FALLBACK_IMAGE, timeAgoNp } from "@/lib/news";
 
 /** भर्खरै — the newest published stories, newest first. */
 const RecentBox = ({ limit = 6, editorial = false }: { limit?: number | undefined; editorial?: boolean | undefined }) => {
@@ -19,9 +19,12 @@ const RecentBox = ({ limit = 6, editorial = false }: { limit?: number | undefine
           <li key={post.id}>
             <Link to={`/post/${post.slug}`} className="flex items-start gap-3 group">
               <img
-                src={storyImage(post)}
-                alt=""
+                src={post.image_url || FALLBACK_IMAGE}
+                alt={post.title}
+                width={64}
+                height={48}
                 loading="lazy"
+                decoding="async"
                 className="w-16 h-12 rounded-md object-cover shrink-0"
               />
               <span className="min-w-0">

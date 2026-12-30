@@ -9,8 +9,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAdminPosts } from "@/hooks/useNews";
 import { useAuth } from "@/hooks/useAuth";
 import { useAllCategories } from "@/hooks/useNews";
-import { storyImage, totalViews } from "@/lib/news";
+import { totalViews } from "@/lib/news";
 import { confirmDialog } from "@/components/ConfirmDialog";
+import AdminOldDrafts from "@/pages/admin/AdminOldDrafts";
+import { prepareArticleForPublication } from "@/lib/article-optimization.functions";
+import { useServerFn } from "@tanstack/react-start";
 
 const PAGE = 25;
 const fmtDate = (d?: string | null | undefined) => (d ? new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—");
@@ -23,6 +26,14 @@ const AdminPosts = () => {
   // Editors and reporters only ever see their own posts; admins see everything.
   const posts = useMemo(() => (isAdmin ? allPosts : allPosts.filter((p) => p.author_id === user?.id)), [allPosts, isAdmin, user?.id]);
   const qc = useQueryClient();
+  const preparePublication = useServerFn(prepareArticleForPublication);
+  const publishOne = async (id: string) => {
+    const { updated_at, ...optimization } = await preparePublication({ data: { id } });
+    const { data, error } = await supabase.from("posts").update({ ...optimization, status: "published", published_at: new Date().toISOString(), scheduled_at: null })
+      .eq("id", id).eq("updated_at", updated_at).select("id").maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error("Article changed during optimization. Reload and try again.");
+  };
   const [filter, setFilter] = useState("");
   const [status, setStatus] = useState<"all" | "review" | "published" | "scheduled" | "draft">("all");
 
@@ -67,12 +78,17 @@ const AdminPosts = () => {
 
   const togglePublish = async (id: string, current: string) => {
     const next = current === "published" ? "draft" : "published";
+    if (next === "published") {
+      try { await publishOne(id); toast.success("Post optimized and published."); }
+      catch (error) { toast.error((error as Error).message); }
+      qc.invalidateQueries({ queryKey: ["admin", "posts"] }); qc.invalidateQueries({ queryKey: ["posts"] }); return;
+    }
     const { error } = await supabase
       .from("posts")
-      .update({ status: next, published_at: next === "published" ? new Date().toISOString() : null })
+      .update({ status: next, published_at: null })
       .eq("id", id);
     if (error) { toast.error(error.message); return; }
-    toast.success(next === "published" ? "Post published." : "Post moved to draft.");
+    toast.success("Post moved to draft.");
     qc.invalidateQueries({ queryKey: ["admin", "posts"] });
     qc.invalidateQueries({ queryKey: ["posts"] });
   };
@@ -82,7 +98,7 @@ const AdminPosts = () => {
   const [busy, setBusy] = useState(false);
   const pageRows = visible.slice(page * PAGE, page * PAGE + PAGE);
   const allVisibleSelected = visible.length > 0 && visible.every((p) => selected.has(p.id));
-  const toggleOne = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const toggleOne = (id: string) => setSelected((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const toggleAll = () => setSelected(allVisibleSelected ? new Set() : new Set(visible.map((p) => p.id)));
   // Only act on selected posts that match the current filters, so hidden selections are never changed.
   const chosen = visible.filter((p) => selected.has(p.id));
@@ -100,12 +116,15 @@ const AdminPosts = () => {
     else if (action === "draft") { const r = await supabase.from("posts").update({ status: "draft", published_at: null }).in("id", ids).select("id"); error = r.error; changed = r.data?.length ?? 0; }
     else {
       // Keep the original publish time for posts that were already live.
-      const now = new Date().toISOString();
       const fresh = chosen.filter((p) => p.status !== "published").map((p) => p.id);
-      if (fresh.length) ({ error } = await supabase.from("posts").update({ status: "published", published_at: now, scheduled_at: null }).in("id", fresh));
+      changed = n - fresh.length;
+      for (const id of fresh) {
+        try { await publishOne(id); changed++; }
+        catch (failure) { error = { message: `${changed} of ${n} published. ${(failure as Error).message}` }; break; }
+      }
     }
     setBusy(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error(error.message); qc.invalidateQueries({ queryKey: ["admin", "posts"] }); qc.invalidateQueries({ queryKey: ["posts"] }); return; }
     if (changed < n) { qc.invalidateQueries({ queryKey: ["admin", "posts"] }); { toast.error(`Only ${changed} of ${n} posts could be changed. You may not have permission for the rest.`); return; } }
     toast.success(action === "delete" ? `${n} post${n > 1 ? "s" : ""} deleted.` : action === "draft" ? `${n} post${n > 1 ? "s" : ""} moved to draft.` : `${n} post${n > 1 ? "s" : ""} published.`);
     setSelected(new Set());
@@ -169,6 +188,7 @@ const AdminPosts = () => {
         </div>
       </div>
 
+      {status === "draft" && isAdmin ? <AdminOldDrafts embedded /> : <>
       {canBulk && chosen.length > 0 && (
         <div role="toolbar" aria-label="Bulk actions" className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-accent/30 bg-accent-soft px-4 py-2.5 shadow-card">
           <span className="mr-auto text-sm font-semibold text-foreground">{chosen.length} selected
@@ -206,7 +226,7 @@ const AdminPosts = () => {
                   <td className="px-4 py-3 tabular-nums text-muted-foreground">{page * PAGE + i + 1}</td>
                   <td className="max-w-[420px] px-3 py-3">
                     <div className="flex items-center gap-3">
-                      <img src={storyImage(post)} alt="" loading="lazy" className="h-10 w-14 shrink-0 rounded-sm object-cover" />
+                      {post.image_url ? <img src={post.image_url} alt="" loading="lazy" className="h-10 w-14 shrink-0 rounded-sm object-cover" /> : <span className="h-10 w-14 shrink-0 rounded-sm bg-muted" />}
                       <div className="min-w-0">
                         <Link to={`/admin/posts/${post.id}`} className="line-clamp-2 font-semibold leading-snug text-foreground hover:text-accent">{post.title}</Link>
                       </div>
@@ -250,6 +270,7 @@ const AdminPosts = () => {
           </div>
         )}
       </div>
+      </>}
     </div>
   );
 };
